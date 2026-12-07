@@ -3,13 +3,21 @@ import { drawEntities } from './entities.js';
 import { drawWeather } from './weather.js';
 import { drawHud } from './hud.js';
 import { drawClubhouse, drawFulltime, drawPauseRibbon } from './screens.js';
+import { resetMatchCamera, setMatchCamera } from './projection.js';
 
 export function renderGame(ctx, match, ui) {
   ctx.clearRect(0, 0, 1280, 800);
+  ctx.save();
+  if (match.shake > 0) {
+    ctx.translate(Math.sin(match.time * 91) * match.shake * 5, Math.cos(match.time * 77) * match.shake * 3);
+  }
+  setMatchCamera(match.camera.centerX, match.camera.centerY, match.camera.zoom);
   drawPitch(ctx, match);
   drawWeather(ctx, match, false);
   drawEntities(ctx, match);
   drawWeather(ctx, match, true);
+  resetMatchCamera();
+  ctx.restore();
   drawHud(ctx, match, ui.clubhouseOpen);
   if (match.phase === 'fulltime') drawFulltime(ctx, match);
   if (ui.clubhouseOpen) {

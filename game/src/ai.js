@@ -2,6 +2,7 @@ import { ROLE_BASE, TACTICS, WORLD } from './config.js';
 import { absoluteX, clamp, normalize, orientedX } from './math.js';
 import { activePlayers, goalkeeper } from './teams.js';
 import { ballOwner, choosePassTarget, opponentsOf, ownGoalX, performPass, performShoot, startTackle, teamOf } from './actions.js';
+import { recoveryUrgencyBonusFor } from './traits.js';
 
 export function steerPlayer(player, targetX, targetY, dt, urgency = 1, speedScale = 1) {
   const desired = normalize(targetX - player.x, targetY - player.y);
@@ -132,6 +133,7 @@ export function updateTeamAI(match, team, dt) {
     let targetY = anchor.y;
     let urgency = 0.68;
     let speedScale = 0.92;
+    if (possessionSide === opponentSide) urgency += recoveryUrgencyBonusFor(player);
 
     const shouldPress = pressers.some((presser) => presser.id === player.id) && possessionSide !== team.side;
     if (shouldPress) {

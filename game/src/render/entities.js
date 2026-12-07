@@ -3,6 +3,7 @@ import { absoluteX, clamp, orientedX, pulse } from '../math.js';
 import { ballOwner, teamOf } from '../actions.js';
 import { activePlayers } from '../teams.js';
 import { pitchFrame, worldScaleX, worldScaleY, worldToScreen } from './projection.js';
+import { drawMatchAnalysisBehind, drawMatchAnalysisFront } from './analysis.js';
 
 function drawArrow(ctx, x1, y1, x2, y2, color, width = 3) {
   const angle = Math.atan2(y2 - y1, x2 - x1);
@@ -105,12 +106,12 @@ function kitPatternLocal(ctx, club, r) {
   const { primary, secondary, trim } = club.colors;
   ctx.fillStyle = primary;
   ctx.beginPath();
-  ctx.ellipse(0, 0, r * 1.02, r * 0.68, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, r * 0.9, r * 0.72, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.save();
   ctx.beginPath();
-  ctx.ellipse(0, 0, r * 1.02, r * 0.68, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, r * 0.9, r * 0.72, 0, 0, Math.PI * 2);
   ctx.clip();
   ctx.fillStyle = secondary;
   if (club.pattern === 'sash') {
@@ -132,7 +133,7 @@ function kitPatternLocal(ctx, club, r) {
   ctx.strokeStyle = trim;
   ctx.lineWidth = 1.25;
   ctx.beginPath();
-  ctx.ellipse(0, 0, r * 1.02, r * 0.68, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, r * 0.9, r * 0.72, 0, 0, Math.PI * 2);
   ctx.stroke();
 }
 
@@ -213,7 +214,7 @@ function drawPlayer(ctx, match, player) {
 
   ctx.fillStyle = skin;
   ctx.beginPath();
-  ctx.arc(r * 0.83, 0, r * 0.34, 0, Math.PI * 2);
+  ctx.arc(r * 0.83, 0, r * 0.4, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#11100d';
   ctx.beginPath();
@@ -225,7 +226,7 @@ function drawPlayer(ctx, match, player) {
   ctx.fill();
   ctx.restore();
 
-  ctx.font = '900 7.5px Trebuchet MS, sans-serif';
+  ctx.font = `900 ${clamp(r * 0.52, 7.5, 9.5)}px Trebuchet MS, sans-serif`;
   ctx.textAlign = 'center';
   ctx.fillStyle = club.pattern === 'halves' || club.pattern === 'hoops' ? '#07120e' : club.colors.trim;
   ctx.fillText(String(player.number), p.x, p.y + 2.5);
@@ -372,6 +373,7 @@ export function drawEntities(ctx, match) {
   ctx.beginPath();
   ctx.rect(frame.x - 28, frame.y - 8, frame.w + 56, frame.h + 16);
   ctx.clip();
+  drawMatchAnalysisBehind(ctx, match);
   drawOffsideLightLine(ctx, match);
   drawPassLane(ctx, match);
   drawPressureCues(ctx, match);
@@ -381,5 +383,6 @@ export function drawEntities(ctx, match) {
   for (const player of players) drawPlayer(ctx, match, player);
   drawBall(ctx, match);
   drawEffects(ctx, match);
+  drawMatchAnalysisFront(ctx, match);
   ctx.restore();
 }

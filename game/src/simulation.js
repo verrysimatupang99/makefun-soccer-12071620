@@ -1,6 +1,32 @@
-import { CLUBS, MATCH, TACTICS, WORLD } from './config.js';
-import { clamp, formatClock, mulberry32, normalize } from './math.js';
+import { CLUBS, MATCH, TACTICS, VIEW, WEATHER_FRONTS, WORLD } from './config.js';
+import { clamp, formatClock, mulberry32, normalize, orientedX } from './math.js';
 import { activePlayers, createTeamState, goalkeeper, makeSubstitution, resetTeamShape } from './teams.js';
+import {
+  foulRiskAdjustmentFor,
+  keeperCatchBonusFor,
+  slipMultiplierFor,
+  staminaDrainMultiplierFor,
+  tackleReachBonusFor,
+} from './traits.js';
+import {
+  createMatchProgression,
+  createSeasonProgression,
+  evaluateFulltimeFeats,
+  noteCleanTackle,
+  noteCompletedPass,
+  noteGoalScored,
+  noteHydrationBreak,
+  noteHydroplane,
+  noteKeeperRush,
+  noteOpponentGoal,
+  noteRestartApplied,
+  noteSave,
+  noteSprint,
+  noteSubstitution,
+  noteTacticUsed,
+  noteUserPossession,
+  updateProgressionTimers,
+} from './progression.js';
 import {
   attackingGoalX,
   ballOwner,
@@ -34,6 +60,7 @@ function createBall() {
     lastTouch: null,
     lastTouchTeam: null,
     lastKickType: 'kickoff',
+    kickMeta: null,
     lastPass: null,
     freeTime: 0,
     trail: [],
@@ -41,11 +68,13 @@ function createBall() {
 }
 
 export function createSeason(userClubIndex = 0) {
+  const rivals = CLUBS.map((_, index) => index).filter((index) => index !== userClubIndex);
   return {
     userClubIndex,
     fixtureIndex: 0,
-    opponents: CLUBS.map((_, index) => index).filter((index) => index !== userClubIndex),
+    opponents: [...rivals, ...rivals.slice().reverse()],
     table: CLUBS.map((club, index) => ({ clubIndex: index, points: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0 })),
+    progression: createSeasonProgression(),
     complete: false,
   };
 }
@@ -54,6 +83,8 @@ export function createMatch(userClubIndex = 0, opponentClubIndex = 1, season = n
   const home = createTeamState(userClubIndex, 'home', 1);
   const away = createTeamState(opponentClubIndex, 'away', 1);
   const players = [...home.players, ...away.players];
+  const fixtureIndex = season?.fixtureIndex ?? 0;
+  const front = WEATHER_FRONTS[fixtureIndex % WEATHER_FRONTS.length];
   const match = {
     seed,
     rng: mulberry32(seed),
@@ -85,17 +116,32 @@ export function createMatch(userClubIndex = 0, opponentClubIndex = 1, season = n
     userClubIndex,
     resultFinalized: false,
     shotCharge: 0,
+    progress: createMatchProgression(),
+    featFlash: null,
+    aim: null,
+    shake: 0,
+    camera: { centerX: WORLD.width / 2, centerY: WORLD.height / 2, zoom: 1 },
     weather: {
+      frontId: front.id,
+      frontName: front.name,
+      frontShort: front.short,
+      frontColor: front.color,
       time: 0,
-      base: 0.86 + (season?.fixtureIndex ?? 0) * 0.18,
-      intensity: 1,
-      wind: -0.45,
+      base: front.rain,
+      intensity: front.rain,
+      windX: front.windX,
+      windY: front.windY,
+      skid: front.skid,
+      slip: front.slip,
+      stamina: front.stamina,
+      lightningEvery: front.lightningEvery,
       lightning: 0,
-      nextLightning: 7,
+      nextLightning: 3 + front.lightningEvery * 0.5,
       puddles: [],
     },
     kickoffTeam: 'home',
   };
+  match.progress.tacticsUsed.add(home.tacticIndex);
   const rng = mulberry32(seed + 91);
   for (let i = 0; i < 18; i++) {
     match.weather.puddles.push({
@@ -103,7 +149,7 @@ export function createMatch(userClubIndex = 0, opponentClubIndex = 1, season = n
       y: 5 + rng() * (WORLD.height - 10),
       rx: 2.2 + rng() * 5.4,
       ry: 0.7 + rng() * 1.8,
-      depth: 0.25 + rng() * 0.75,
+      depth: clamp((0.25 + rng() * 0.75) * front.puddleBoost, 0.18, 1.35),
     });
   }
   resetForKickoff(match, 'home');
@@ -167,20 +213,20 @@ export function arrangeAttractAttack(match) {
   const support = home.find((player) => player.role === 'FW' && player.id !== carrier?.id) ?? home[5];
   const midfielder = home.find((player) => player.role === 'MF') ?? home[3];
   if (!carrier) return;
-  carrier.x = 85.5;
+  carrier.x = 81.5;
   carrier.y = 37.5;
   carrier.dirX = 1;
   carrier.dirY = -0.15;
   carrier.stamina = 64;
-  support.x = 88.5;
+  support.x = 85;
   support.y = 24.5;
-  midfielder.x = 73;
+  midfielder.x = 70;
   midfielder.y = 44;
   const defenders = away.filter((player) => player.role !== 'GK');
-  if (defenders[0]) { defenders[0].x = 91; defenders[0].y = 34; }
-  if (defenders[1]) { defenders[1].x = 88; defenders[1].y = 43; }
-  if (defenders[2]) { defenders[2].x = 82; defenders[2].y = 31; }
-  if (defenders[3]) { defenders[3].x = 79; defenders[3].y = 52; }
+  if (defenders[0]) { defenders[0].x = 87.5; defenders[0].y = 34; }
+  if (defenders[1]) { defenders[1].x = 84.5; defenders[1].y = 43; }
+  if (defenders[2]) { defenders[2].x = 78.5; defenders[2].y = 31; }
+  if (defenders[3]) { defenders[3].x = 75.5; defenders[3].y = 52; }
   const keeper = goalkeeper(match.teams.away);
   if (keeper) { keeper.x = 101.2; keeper.y = 34.5; }
   for (const player of match.players) {
@@ -231,10 +277,34 @@ function updateCooldowns(match, dt) {
   }
 }
 
+function aimFromMouse(match, input, player, axis) {
+  if (!input.mouse.moved) {
+    match.aim = axis.active ? { ...axis, source: 'keys' } : null;
+    return axis;
+  }
+  const visibleWidth = WORLD.width / match.camera.zoom;
+  const visibleHeight = WORLD.height / match.camera.zoom;
+  const cameraLeft = match.camera.centerX - visibleWidth / 2;
+  const cameraTop = match.camera.centerY - visibleHeight / 2;
+  const worldX = cameraLeft + ((input.mouse.x - VIEW.pitchLeft) / VIEW.pitchWidth) * visibleWidth;
+  const worldY = cameraTop + ((input.mouse.y - VIEW.pitchTop) / VIEW.pitchHeight) * visibleHeight;
+  const dx = worldX - player.x;
+  const dy = worldY - player.y;
+  const len = Math.hypot(dx, dy);
+  if (!axis.active && len > 2.1) {
+    const aim = { x: dx / len, y: dy / len, active: true, source: 'mouse', worldX, worldY };
+    match.aim = aim;
+    return aim;
+  }
+  match.aim = axis.active ? { ...axis, source: 'keys', worldX, worldY } : null;
+  return axis;
+}
+
 function handleUserActions(match, input, dt) {
   const player = selectedPlayer(match);
   if (!player) return;
   const axis = input.movementAxis();
+  const aim = aimFromMouse(match, input, player, axis);
   const sprinting = input.anyDown('ShiftLeft', 'ShiftRight') && player.stamina > 3;
   if (axis.active) {
     const fatigue = 0.62 + clamp(player.stamina, 0, 100) / 260;
@@ -249,28 +319,36 @@ function handleUserActions(match, input, dt) {
     }
     player.dirX = axis.x;
     player.dirY = axis.y;
-    if (sprinting) player.stamina = clamp(player.stamina - dt * 4.8, 0, 100);
+    if (sprinting) {
+      player.stamina = clamp(player.stamina - dt * 4.8 * match.weather.stamina, 0, 100);
+      noteSprint(match, dt);
+    }
   }
 
   if (input.anyPressed('KeyQ')) switchSelectedPlayer(match);
-  if (input.anyPressed('Digit1')) setTactic(match, 'home', 0);
-  if (input.anyPressed('Digit2')) setTactic(match, 'home', 1);
-  if (input.anyPressed('Digit3')) setTactic(match, 'home', 2);
-  if (input.anyPressed('KeyR')) triggerKeeperRush(match, 'home');
+  if (input.anyPressed('Digit1') && setTactic(match, 'home', 0)) noteTacticUsed(match, 'home', 0);
+  if (input.anyPressed('Digit2') && setTactic(match, 'home', 1)) noteTacticUsed(match, 'home', 1);
+  if (input.anyPressed('Digit3') && setTactic(match, 'home', 2)) noteTacticUsed(match, 'home', 2);
+  if (input.anyPressed('KeyR')) {
+    triggerKeeperRush(match, 'home');
+    noteKeeperRush(match, 'home');
+  }
   if (input.anyPressed('KeyL', 'KeyV')) {
     if (startTackle(match, player)) match.stats.home.tackles += 1;
   }
 
   const ownsBall = match.ball.owner === player.id;
-  if (ownsBall && input.anyPressed('KeyJ', 'KeyX')) performPass(match, player, 'short', axis);
-  if (ownsBall && input.anyPressed('KeyE')) performPass(match, player, 'through', axis);
-  if (ownsBall && input.anyPressed('KeyF')) performPass(match, player, 'cross', axis);
+  if (ownsBall && input.anyPressed('KeyJ', 'KeyX')) performPass(match, player, 'short', aim);
+  if (ownsBall && input.mouse.clicked) performPass(match, player, 'short', aim);
+  if (!ownsBall && input.mouse.clicked && !input.anyPressed('KeyQ')) switchSelectedPlayer(match);
+  if (ownsBall && input.anyPressed('KeyE')) performPass(match, player, 'through', aim);
+  if (ownsBall && input.anyPressed('KeyF')) performPass(match, player, 'cross', aim);
 
-  if (ownsBall && input.anyDown('KeyK', 'KeyC')) {
+  if (ownsBall && (input.anyDown('KeyK', 'KeyC') || input.mouse.rightDown)) {
     match.shotCharge = clamp(match.shotCharge + dt * 1.35, 0.18, 1);
   }
-  if (ownsBall && input.anyReleased('KeyK', 'KeyC')) {
-    performShoot(match, player, match.shotCharge || 0.36, axis);
+  if (ownsBall && (input.anyReleased('KeyK', 'KeyC') || input.mouse.rightReleased)) {
+    performShoot(match, player, match.shotCharge || 0.36, aim);
     match.shotCharge = 0;
   }
   if (!ownsBall) match.shotCharge = 0;
@@ -293,7 +371,8 @@ function integratePlayers(match, dt) {
 
     const travelled = Math.hypot(player.vx, player.vy);
     const puddle = travelled > 5.8 ? puddleAt(match, player.x, player.y) : null;
-    if (puddle && puddle.depth > 0.48 && player.slipCooldown <= 0 && match.rng() < dt * (0.32 + puddle.depth * 0.35)) {
+    const slipChance = dt * (0.32 + (puddle?.depth ?? 0) * 0.35) * match.weather.slip * slipMultiplierFor(player);
+    if (puddle && puddle.depth > 0.48 && player.slipCooldown <= 0 && match.rng() < slipChance) {
       player.slipTimer = 0.44;
       player.slipCooldown = 3.5;
       player.stamina = clamp(player.stamina - 3.5, 0, 100);
@@ -301,11 +380,13 @@ function integratePlayers(match, dt) {
       player.vy *= 1.18;
       burst(match, player.x, player.y, '#b9eee8', 9, 4.8, 0.55);
       spawnEffect(match, 'savetext', player.x, player.y - 1.2, { text: 'HYDROPLANE', color: '#a9eee2', life: 0.65, size: 0.55 });
+      noteHydroplane(match, player);
       if (player.team === 'home') pushEvent(match, `${player.name} hydroplanes through a deep puddle`, 'hydration', 3.2);
     }
     const workRate = clamp(travelled / Math.max(1, player.baseSpeed), 0, 1.45);
+    const weatherStamina = match.weather.stamina * staminaDrainMultiplierFor(player);
     if (travelled > 1.2) {
-      player.stamina = clamp(player.stamina - dt * (0.22 + workRate * 0.42), 0, 100);
+      player.stamina = clamp(player.stamina - dt * (0.22 + workRate * 0.42) * weatherStamina, 0, 100);
     } else {
       player.stamina = clamp(player.stamina + dt * 0.42, 0, 100);
     }
@@ -335,6 +416,9 @@ function integratePlayers(match, dt) {
 }
 
 function takePossession(match, player) {
+  const completedPass = match.ball.lastPass?.targetId === player.id && !match.ball.lastPass.received
+    ? { ...match.ball.lastPass }
+    : null;
   match.ball.owner = player.id;
   match.ball.z = Math.min(match.ball.z, 0.12);
   match.ball.vx = player.vx * 0.55;
@@ -342,8 +426,11 @@ function takePossession(match, player) {
   match.ball.vz = 0;
   match.ball.lastTouch = player.id;
   match.ball.lastTouchTeam = player.team;
+  match.ball.kickMeta = null;
   player.touches = (player.touches ?? 0) + 1;
   finishOffsideIfNeeded(match, player);
+  noteUserPossession(match, player);
+  if (completedPass) noteCompletedPass(match, player, completedPass);
   if (player.team === 'home') {
     for (const candidate of match.players) {
       candidate.selected = candidate.id === player.id;
@@ -394,8 +481,9 @@ function tryKeeperIntervention(match) {
     if (!movingAtGoal || dist > 2.45 || match.ball.z > 4.2) continue;
     const shotSpeed = Math.hypot(match.ball.vx, match.ball.vy);
     const keeperQuality = team.club.stats.keeper / 100;
-    const catchChance = clamp(0.72 + keeperQuality * 0.25 - shotSpeed * 0.012, 0.18, 0.86);
+    const catchChance = clamp(0.72 + keeperQuality * 0.25 + keeperCatchBonusFor(keeper) - shotSpeed * 0.012, 0.18, 0.9);
     match.stats[side].saves += 1;
+    noteSave(match, keeper);
     burst(match, keeper.x, keeper.y, team.club.colors.primary, 10, 5, 0.55);
     spawnEffect(match, 'savetext', keeper.x, keeper.y - 1.5, { text: 'SAVE', color: '#f7f1c7', life: 0.75, size: 1.1 });
     match.soundQueue.push({ name: 'save', intensity: 1 });
@@ -424,6 +512,9 @@ function updateFreeBall(match, dt) {
     if (ball.lastPass.age > 5) ball.lastPass = null;
   }
 
+  const windGrip = ball.z > 0.25 ? 1.4 : 0.38;
+  ball.vx += match.weather.windX * windGrip * dt;
+  ball.vy += match.weather.windY * windGrip * dt;
   ball.x += ball.vx * dt;
   ball.y += ball.vy * dt;
   ball.z += ball.vz * dt;
@@ -439,7 +530,8 @@ function updateFreeBall(match, dt) {
     ball.z = 0;
     ball.vz = Math.abs(ball.vz) > 2.2 ? -ball.vz * 0.34 : 0;
     const puddle = puddleAt(match, ball.x, ball.y);
-    const friction = puddle ? 0.72 : 0.5;
+    const frictionBase = puddle ? 0.72 - puddle.depth * 0.035 : 0.5;
+    const friction = clamp(frictionBase + (match.weather.skid - 1) * 0.16, 0.38, 0.82);
     ball.vx *= Math.pow(friction, dt);
     ball.vy *= Math.pow(friction, dt);
   } else {
@@ -476,16 +568,21 @@ function resolveTackles(match) {
   for (const tackler of match.players) {
     if (!tackler.active || tackler.redCard || tackler.team === owner.team || tackler.tackleTimer <= 0) continue;
     const dist = Math.hypot(tackler.x - owner.x, tackler.y - owner.y);
-    if (dist > 1.75) continue;
+    if (dist > 1.75 + tackleReachBonusFor(tackler)) continue;
     const approach = normalize(owner.x - tackler.x, owner.y - tackler.y);
     const frontness = approach.x * tackler.slideX + approach.y * tackler.slideY;
     const tacticRisk = TACTICS[teamOf(match, tackler.team).tacticIndex].risk;
-    const foulChance = clamp(0.2 + (1 - frontness) * 0.25 + tacticRisk * 0.2 + (owner.role === 'GK' ? 0.18 : 0), 0.12, 0.78);
+    const foulChance = clamp(
+      0.2 + (1 - frontness) * 0.25 + tacticRisk * 0.2 + foulRiskAdjustmentFor(tackler) + (owner.role === 'GK' ? 0.18 : 0),
+      0.08,
+      0.78,
+    );
     tackler.tackleTimer = 0;
     if (match.rng() < foulChance) {
       callFoul(match, tackler, owner);
     } else {
       takePossession(match, tackler);
+      noteCleanTackle(match, tackler);
       pushEvent(match, `${tackler.name} wins a clean wet-pitch strip`, 'tackle');
       burst(match, owner.x, owner.y, '#b8eee5', 9, 4.2, 0.5);
     }
@@ -548,11 +645,19 @@ function applyRestart(match) {
   match.ball.vy = 0;
   match.ball.vz = 0;
   takePossession(match, player);
+  noteRestartApplied(match);
   match.restart = null;
 }
 
 function scoreGoal(match, scoringSide) {
+  const wasTrailing = scoringSide === 'home' && match.score.home < match.score.away;
+  const kickMeta = match.ball.kickMeta;
+  const scorer = match.players.find((player) => player.id === (kickMeta?.type === 'shot' ? kickMeta.playerId : match.ball.lastTouch))
+    ?? match.players.find((player) => player.id === match.ball.lastTouch);
   match.score[scoringSide] += 1;
+  if (scoringSide === 'home') noteGoalScored(match, scorer, kickMeta, wasTrailing);
+  else noteOpponentGoal(match);
+  match.shake = Math.max(match.shake, 0.42);
   const team = teamOf(match, scoringSide);
   match.phase = 'goal';
   match.phaseTime = 0;
@@ -628,8 +733,12 @@ function updateClockAndPauses(match, dt) {
       const changes = [];
       for (const side of ['home', 'away']) {
         const substitution = makeSubstitution(teamOf(match, side), match);
-        if (substitution) changes.push(`${substitution.incoming.name} freshens ${teamOf(match, side).club.short}`);
+        if (substitution) {
+          changes.push(`${substitution.incoming.name} freshens ${teamOf(match, side).club.short}`);
+          noteSubstitution(match, side);
+        }
       }
+      noteHydrationBreak(match);
       pushEvent(match, changes.length ? `Hydration break — ${changes.join(' · ')}` : 'Hydration break — both squads wave off changes', 'hydration', 5);
       match.banner = { title: 'HYDRATION BREAK', subtitle: 'Fresh legs, heavier rain, thirty seconds compressed', color: '#82ddd2', age: 0, ttl: MATCH.hydrationPause };
       match.soundQueue.push({ name: 'whistle', intensity: 1 });
@@ -689,11 +798,12 @@ function finishMatch(match) {
     opponentRow.draws += 1;
   }
   simulateOtherFixture(match);
-  if (match.season.fixtureIndex >= 2) {
+  if (match.season.fixtureIndex >= match.season.opponents.length - 1) {
     match.season.complete = true;
     const champion = [...match.season.table].sort((a, b) => b.points - a.points || (b.gf - b.ga) - (a.gf - a.ga))[0];
     match.season.championIndex = champion.clubIndex;
   }
+  evaluateFulltimeFeats(match, result);
   match.banner = {
     title: `FULL TIME — ${result}`,
     subtitle: `${formatClock(match.clock)} final in the rain · season table updated`,
@@ -741,21 +851,43 @@ export function createNextFixture(match) {
   return createMatch(season.userClubIndex, opponentClubIndex, season, match.seed + season.fixtureIndex * 733);
 }
 
+function updateTacticalCamera(match, dt) {
+  if (match.phase === 'fulltime') {
+    match.camera.zoom += (1 - match.camera.zoom) * clamp(dt * 4, 0, 1);
+    match.camera.centerX += (WORLD.width / 2 - match.camera.centerX) * clamp(dt * 4, 0, 1);
+    match.camera.centerY += (WORLD.height / 2 - match.camera.centerY) * clamp(dt * 4, 0, 1);
+    return;
+  }
+  const ball = match.ball;
+  const endZoneDistance = Math.min(ball.x, WORLD.width - ball.x);
+  const targetZoom = endZoneDistance < 34 ? 1.5 : 1;
+  const goalSide = ball.x >= WORLD.width / 2 ? 1 : -1;
+  const targetX = ball.x + goalSide * (targetZoom > 1 ? 5.5 : 0);
+  const targetY = ball.y;
+  const ease = clamp(dt * (targetZoom > match.camera.zoom ? 4.8 : 2.6), 0, 1);
+  match.camera.zoom += (targetZoom - match.camera.zoom) * ease;
+  match.camera.centerX += (targetX - match.camera.centerX) * ease;
+  match.camera.centerY += (targetY - match.camera.centerY) * ease;
+}
+
 function updateWeather(match, dt) {
   match.weather.time += dt;
-  match.weather.intensity = clamp(match.weather.base + Math.sin(match.weather.time * 0.19) * 0.35 + Math.sin(match.weather.time * 0.047) * 0.2, 0.55, 1.55);
+  match.weather.intensity = clamp(match.weather.base + Math.sin(match.weather.time * 0.19) * 0.24 + Math.sin(match.weather.time * 0.047) * 0.16, 0.45, 1.62);
   if (match.weather.time > match.weather.nextLightning) {
     match.weather.lightning = 0.24 + match.rng() * 0.28;
-    match.weather.nextLightning = match.weather.time + 6 + match.rng() * 11;
+    match.weather.nextLightning = match.weather.time + match.weather.lightningEvery * (0.72 + match.rng() * 0.7);
   }
   match.weather.lightning = Math.max(0, match.weather.lightning - dt * 0.7);
+  match.shake = Math.max(0, match.shake - dt * 1.8);
 }
 
 export function updateMatch(match, input, dt) {
   const step = clamp(dt, 0, 0.05);
   match.time += step;
   updateWeather(match, step);
+  updateTacticalCamera(match, step);
   updateEvents(match, step);
+  updateProgressionTimers(match, step);
 
   if (match.directorLock) {
     for (const point of match.ball.trail) point.age += step;

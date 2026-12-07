@@ -10,7 +10,16 @@ export class InputController {
     this.keys = new Set();
     this.pressed = new Set();
     this.released = new Set();
-    this.mouse = { x: 0, y: 0, down: false, clicked: false };
+    this.mouse = {
+      x: 0,
+      y: 0,
+      down: false,
+      clicked: false,
+      moved: false,
+      rightDown: false,
+      rightClicked: false,
+      rightReleased: false,
+    };
     this.anyActivity = false;
 
     window.addEventListener('keydown', (event) => {
@@ -25,16 +34,32 @@ export class InputController {
       this.released.add(event.code);
       this.anyActivity = true;
     });
-    canvas.addEventListener('pointermove', (event) => this.updateMouse(event));
+    canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    canvas.addEventListener('pointermove', (event) => {
+      this.updateMouse(event);
+      this.mouse.moved = true;
+    });
     canvas.addEventListener('pointerdown', (event) => {
       this.updateMouse(event);
-      this.mouse.down = true;
-      this.mouse.clicked = true;
+      this.mouse.moved = true;
+      if (event.button === 2) {
+        this.mouse.rightDown = true;
+        this.mouse.rightClicked = true;
+      } else {
+        this.mouse.down = true;
+        this.mouse.clicked = true;
+      }
       this.anyActivity = true;
       canvas.focus();
+      event.preventDefault();
     });
-    window.addEventListener('pointerup', () => {
-      this.mouse.down = false;
+    window.addEventListener('pointerup', (event) => {
+      if (event.button === 2) {
+        this.mouse.rightDown = false;
+        this.mouse.rightReleased = true;
+      } else {
+        this.mouse.down = false;
+      }
     });
   }
 
@@ -75,5 +100,7 @@ export class InputController {
     this.pressed.clear();
     this.released.clear();
     this.mouse.clicked = false;
+    this.mouse.rightClicked = false;
+    this.mouse.rightReleased = false;
   }
 }

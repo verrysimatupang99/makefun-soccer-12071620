@@ -2,6 +2,14 @@ import { TACTICS, WORLD } from './config.js';
 import { clamp, normalize, orientedX } from './math.js';
 import { activePlayers, playerOpenness } from './teams.js';
 import { burst, pushEvent, spawnEffect } from './events.js';
+import {
+  offsideGraceFor,
+  passCooldownMultiplierFor,
+  passLiftBonusFor,
+  passSpeedMultiplierFor,
+  shotLiftBonusFor,
+  shotPowerMultiplierFor,
+} from './traits.js';
 
 export function teamOf(match, side) {
   return match.teams[side];
@@ -42,7 +50,8 @@ function offsideAtRelease(match, passer, receiver) {
   const lineU = sorted[1] ?? 1;
   const receiverU = orientedX(receiver.x, attacking.attackDirection, WORLD.width);
   const ballU = orientedX(match.ball.x, attacking.attackDirection, WORLD.width);
-  const offside = receiverU > 0.5 && receiverU > lineU + 0.012 && receiverU > ballU + 0.01;
+  const grace = offsideGraceFor(receiver);
+  const offside = receiverU > 0.5 && receiverU > lineU + 0.012 + grace && receiverU > ballU + 0.01;
   return { offside, lineU };
 }
 
@@ -73,6 +82,14 @@ function releaseBall(match, player, targetX, targetY, speed, lift, type, target 
   match.ball.lastTouch = player.id;
   match.ball.lastTouchTeam = player.team;
   match.ball.lastKickType = type;
+  match.ball.kickMeta = {
+    type,
+    playerId: player.id,
+    x: player.x,
+    y: player.y,
+    clock: match.clock,
+    distanceToGoal: Math.hypot(player.x - attackingGoalX(teamOf(match, player.team)), player.y - WORLD.height / 2),
+  };
   if (target) {
     const offside = type === 'short' || type === 'through' ? offsideAtRelease(match, player, target) : { offside: false, lineU: 1 };
     match.ball.lastPass = {
@@ -153,9 +170,11 @@ export function performPass(match, player, type = 'short', inputDirection = null
   }
   targetX = clamp(targetX, 1.5, WORLD.width - 1.5);
   targetY = clamp(targetY, 1.5, WORLD.height - 1.5);
+  speed *= passSpeedMultiplierFor(player, type);
+  lift += passLiftBonusFor(player, type);
   const ok = releaseBall(match, player, targetX, targetY, speed, lift, type, target);
   if (ok) {
-    player.passCooldown = type === 'short' ? 0.34 : 0.55;
+    player.passCooldown = (type === 'short' ? 0.34 : 0.55) * passCooldownMultiplierFor(player);
     match.stats[player.team].passes += 1;
     if (player.team === 'home') match.userTeamHint = type;
   }
@@ -173,8 +192,8 @@ export function performShoot(match, player, power = 0.65, inputDirection = null)
   if (inputDirection?.active) targetY += inputDirection.y * 5.5;
   const targetX = goalX + team.attackDirection * 1.5;
   const charged = clamp(power, 0.22, 1);
-  const speed = 22 + charged * 13;
-  const lift = 2.8 + charged * 4.6;
+  const speed = (22 + charged * 13) * shotPowerMultiplierFor(player);
+  const lift = 2.8 + charged * 4.6 + shotLiftBonusFor(player);
   const ok = releaseBall(match, player, targetX, targetY, speed, lift, 'shot', null);
   if (ok) {
     match.stats[player.team].shots += 1;
@@ -238,8 +257,9 @@ export function triggerKeeperRush(match, side) {
 
 export function finishOffsideIfNeeded(match, receiver) {
   const pass = match.ball.lastPass;
-  if (!pass || pass.received || pass.targetId !== receiver.id || !pass.offside) return false;
+  if (!pass || pass.received || pass.targetId !== receiver.id) return false;
   pass.received = true;
+  if (!pass.offside) return false;
   match.pendingOffside = { receiverId: receiver.id, team: receiver.team };
   return true;
 }

@@ -1,6 +1,8 @@
-import { ACTION_LIST, MATCH, SEASON_FIXTURES, TACTICS, UI_COPY } from '../config.js';
+import { ACTION_LIST, MATCH, SEASON_FIXTURES, TACTICS, UI_COPY, WORLD } from '../config.js';
 import { clamp, formatClock, pulse } from '../math.js';
 import { ballOwner, selectedPlayer } from '../actions.js';
+import { featCount } from '../progression.js';
+import { traitLabels } from '../traits.js';
 import { drawClubCrest, panel } from './branding.js';
 
 function text(ctx, value, x, y, size, color, align = 'left', weight = 800) {
@@ -32,8 +34,9 @@ function drawScoreboard(ctx, match) {
   text(ctx, formatClock(match.clock), x + w / 2, y + 59, 22, clockColor, 'center', 900);
   text(ctx, '/ 8:00', x + w / 2 + 54, y + 59, 11, '#91b8ad', 'left', 800);
 
-  const fixture = SEASON_FIXTURES[Math.min(match.season.fixtureIndex, SEASON_FIXTURES.length - 1)].label;
-  text(ctx, fixture.toUpperCase(), x + w / 2, y + 12, 9, '#78a697', 'center', 900);
+  const fixtureIndex = Math.min(match.season.fixtureIndex, SEASON_FIXTURES.length - 1);
+  const fixture = SEASON_FIXTURES[fixtureIndex].label;
+  text(ctx, `FIXTURE ${fixtureIndex + 1}/${SEASON_FIXTURES.length} · ${fixture.split('·')[1]?.trim().toUpperCase() ?? fixture.toUpperCase()} · ${match.weather.frontShort}`, x + w / 2, y + 12, 8.5, match.weather.frontColor, 'center', 900);
 
   const rainW = 74;
   ctx.fillStyle = 'rgba(5,10,8,0.8)';
@@ -42,8 +45,13 @@ function drawScoreboard(ctx, match) {
   ctx.fillRect(x + w - 112, y + 12, rainW * clamp(match.weather.intensity / 1.55, 0, 1), 6);
   text(ctx, 'RAIN', x + w - 122, y + 18, 8, '#82ddd2', 'right', 900);
 
+  ctx.fillStyle = 'rgba(2,10,8,0.54)';
+  ctx.beginPath();
+  ctx.roundRect(16, 8, 304, 58, 9);
+  ctx.fill();
   text(ctx, UI_COPY.title, 28, 30, 21, '#f2c230', 'left', 900);
-  text(ctx, '4 CLUBS · 40 PLAYERS · 12 ACTIONS · 8-MINUTE SEASONS', 28, 49, 10, '#8fc4b7', 'left', 900);
+  text(ctx, '4 CLUBS · 40 PLAYERS · 12 ACTIONS', 28, 46, 9.5, '#8fc4b7', 'left', 900);
+  text(ctx, '24 FEATS · 12 TRAITS · 6 STORM FRONTS', 28, 60, 9.5, '#82ddd2', 'left', 900);
   text(ctx, match.userActive ? `YOU CONTROL ${home.name.toUpperCase()}` : 'LIVE ATTRACT MATCH — ANY KEY TAKES CONTROL', 965, 30, 11, match.userActive ? '#f2c230' : '#b9eee5', 'left', 900);
   text(ctx, 'ESC CLUBHOUSE · M SOUND', 965, 49, 10, '#719a8d', 'left', 800);
 }
@@ -86,7 +94,8 @@ function drawPlayerPanel(ctx, match) {
   const club = match.teams.home.club;
   drawClubCrest(ctx, club, x + 28, y + 31, 18);
   text(ctx, player.name.toUpperCase(), x + 55, y + 21, 14, '#f4f0d5', 'left', 900);
-  text(ctx, `${player.role} #${player.number}${player.isSubstitute ? ' · SUB' : ''}`, x + 55, y + 36, 10, '#8fc4b7', 'left', 900);
+  const traits = traitLabels(player).join(' · ');
+  text(ctx, `${player.role} #${player.number}${player.isSubstitute ? ' · SUB' : ''} · ${traits}`, x + 55, y + 36, 9.5, '#e8df91', 'left', 900);
 
   const bx = x + 55;
   const by = y + 46;
@@ -158,7 +167,7 @@ function drawTicker(ctx, match) {
   ctx.globalAlpha = ageFade;
   panel(ctx, x, y, w, 28, 0.78);
   const colors = {
-    goal: '#f2c230', foul: '#ff8d64', tactic: '#82ddd2', hydration: '#a9eee2', lane: '#f2c230', keeper: '#b7e7ff', tackle: '#d7fff1', result: '#f4f0d5', info: '#b9d8cc',
+    goal: '#f2c230', foul: '#ff8d64', tactic: '#82ddd2', hydration: '#a9eee2', lane: '#f2c230', keeper: '#b7e7ff', tackle: '#d7fff1', result: '#f4f0d5', feat: '#ffe073', info: '#b9d8cc',
   };
   text(ctx, event.text, x + w / 2, y + 19, 13, colors[event.tone] ?? colors.info, 'center', 900);
   ctx.restore();
@@ -191,13 +200,65 @@ function drawStatChips(ctx, match) {
   const x = 78;
   const y = 82;
   ctx.save();
-  ctx.fillStyle = 'rgba(4,13,10,0.56)';
+  ctx.fillStyle = 'rgba(4,13,10,0.62)';
+  ctx.strokeStyle = 'rgba(130,221,210,0.22)';
   ctx.beginPath();
-  ctx.roundRect(x, y, 212, 32, 8);
+  ctx.roundRect(x, y, 336, 32, 8);
   ctx.fill();
+  ctx.stroke();
   const shots = `${match.stats.home.shots}-${match.stats.away.shots}`;
   const fouls = `${match.stats.home.fouls}-${match.stats.away.fouls}`;
-  text(ctx, `SHOTS ${shots} · FOULS ${fouls} · SAVES ${match.stats.home.saves + match.stats.away.saves}`, x + 12, y + 20, 10, '#c6e2d6', 'left', 900);
+  const saves = match.stats.home.saves + match.stats.away.saves;
+  text(ctx, `SHOTS ${shots} · FOULS ${fouls} · SAVES ${saves}`, x + 12, y + 20, 10, '#c6e2d6', 'left', 900);
+  text(ctx, `FEATS ${featCount(match.season)}/24`, x + 238, y + 20, 10, '#f2c230', 'left', 900);
+  ctx.restore();
+}
+
+function drawMiniMap(ctx, match) {
+  const x = 1080;
+  const y = 82;
+  const w = 136;
+  const h = 78;
+  panel(ctx, x, y, w, h, 0.68);
+  const px = x + 9;
+  const py = y + 17;
+  const pw = w - 18;
+  const ph = h - 27;
+  const sx = pw / WORLD.width;
+  const sy = ph / WORLD.height;
+  ctx.save();
+  ctx.fillStyle = 'rgba(38,91,61,0.72)';
+  ctx.fillRect(px, py, pw, ph);
+  ctx.strokeStyle = 'rgba(238,244,218,0.72)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(px, py, pw, ph);
+  ctx.beginPath();
+  ctx.moveTo(px + pw / 2, py);
+  ctx.lineTo(px + pw / 2, py + ph);
+  ctx.stroke();
+  ctx.strokeRect(px, py + ph * 0.27, pw * 0.12, ph * 0.46);
+  ctx.strokeRect(px + pw * 0.88, py + ph * 0.27, pw * 0.12, ph * 0.46);
+  const camera = match.camera;
+  const visibleWidth = WORLD.width / camera.zoom;
+  const visibleHeight = WORLD.height / camera.zoom;
+  ctx.strokeStyle = '#f2c230';
+  ctx.globalAlpha = 0.9;
+  ctx.strokeRect(px + (camera.centerX - visibleWidth / 2) * sx, py + (camera.centerY - visibleHeight / 2) * sy, visibleWidth * sx, visibleHeight * sy);
+  ctx.globalAlpha = 1;
+  for (const side of ['home', 'away']) {
+    const team = match.teams[side];
+    ctx.fillStyle = side === 'home' ? '#f2c230' : '#ff7048';
+    for (const player of team.players.filter((p) => !p.isSubstitute)) {
+      ctx.beginPath();
+      ctx.arc(px + player.x * sx, py + player.y * sy, player.isKeeper ? 2.5 : 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = '#f7f0d0';
+  ctx.beginPath();
+  ctx.arc(px + match.ball.x * sx, py + match.ball.y * sy, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  text(ctx, camera.zoom > 1.04 ? 'BROADCAST ZOOM' : 'FULL PITCH', x + w / 2, y + 12, 8, '#8fc4b7', 'center', 900);
   ctx.restore();
 }
 
@@ -205,6 +266,7 @@ export function drawHud(ctx, match, compact = false) {
   drawScoreboard(ctx, match);
   if (!compact) {
     drawStatChips(ctx, match);
+    drawMiniMap(ctx, match);
     drawTicker(ctx, match);
     drawActionGrid(ctx, match);
     drawPlayerPanel(ctx, match);

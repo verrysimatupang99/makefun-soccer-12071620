@@ -1,7 +1,33 @@
-import { MATCH, WORLD } from './config.js';
+import { MATCH, WEATHER_FRONTS, WORLD } from './config.js';
 import { arrangeAttractAttack, resetForKickoff } from './simulation.js';
 import { goalkeeper } from './teams.js';
 import { pushEvent } from './events.js';
+import { awardFeat } from './progression.js';
+
+function applyFront(match, index) {
+  const front = WEATHER_FRONTS[index % WEATHER_FRONTS.length];
+  Object.assign(match.weather, {
+    frontId: front.id,
+    frontName: front.name,
+    frontShort: front.short,
+    frontColor: front.color,
+    base: front.rain,
+    intensity: front.rain,
+    windX: front.windX,
+    windY: front.windY,
+    skid: front.skid,
+    slip: front.slip,
+    stamina: front.stamina,
+    lightningEvery: front.lightningEvery,
+  });
+}
+
+function seedProgression(match, ids) {
+  for (const id of ids) awardFeat(match, id);
+  match.featFlash = null;
+  match.effects = match.effects.filter((effect) => effect.text !== 'FEAT UNLOCKED');
+  match.events = [];
+}
 
 function resetActor(match, player, x, y, dirX = 1, dirY = 0, stamina = null) {
   player.x = x;
@@ -54,9 +80,10 @@ function arrangeMidfield(match) {
   match.teams.home.tacticIndex = 1;
   match.stats.home = { shots: 1, passes: 18, tackles: 4, fouls: 1, saves: 0, yellow: 0, red: 0 };
   match.stats.away = { shots: 1, passes: 15, tackles: 7, fouls: 2, saves: 1, yellow: 1, red: 0 };
-  match.weather.base = 1.2;
-  match.weather.intensity = 1.2;
   match.weather.time = 12.5;
+  match.season.fixtureIndex = 2;
+  applyFront(match, 2);
+  seedProgression(match, ['first-touch', 'ten-passes', 'canal-thread']);
   pushEvent(match, 'Canal passing shape opens the wide monsoon lane', 'lane', 8);
 }
 
@@ -70,15 +97,31 @@ function arrangeResult(match) {
   match.score.away = 2;
   match.stats.home = { shots: 9, passes: 41, tackles: 12, fouls: 4, saves: 3, yellow: 1, red: 0 };
   match.stats.away = { shots: 7, passes: 34, tackles: 15, fouls: 6, saves: 5, yellow: 2, red: 1 };
-  match.season.fixtureIndex = 2;
+  match.season.fixtureIndex = 5;
+  applyFront(match, 5);
   match.season.complete = true;
   match.season.championIndex = match.season.userClubIndex;
   match.season.table = [
-    { clubIndex: 0, points: 7, wins: 2, draws: 1, losses: 0, gf: 7, ga: 3 },
-    { clubIndex: 1, points: 5, wins: 1, draws: 2, losses: 0, gf: 5, ga: 4 },
-    { clubIndex: 2, points: 4, wins: 1, draws: 1, losses: 1, gf: 4, ga: 4 },
-    { clubIndex: 3, points: 0, wins: 0, draws: 0, losses: 3, gf: 2, ga: 7 },
+    { clubIndex: 0, points: 13, wins: 4, draws: 1, losses: 1, gf: 13, ga: 7 },
+    { clubIndex: 1, points: 10, wins: 3, draws: 1, losses: 2, gf: 10, ga: 8 },
+    { clubIndex: 2, points: 7, wins: 2, draws: 1, losses: 3, gf: 8, ga: 10 },
+    { clubIndex: 3, points: 3, wins: 1, draws: 0, losses: 5, gf: 5, ga: 11 },
   ];
+  seedProgression(match, [
+    'first-touch', 'ten-passes', 'canal-thread', 'wide-arc', 'first-goal', 'double-deluge',
+    'long-splash', 'clean-strip', 'gloves-rain', 'shape-council', 'fresh-legs', 'monsoon-win',
+    'comeback-cup', 'table-topper', 'rain-jug',
+  ]);
+  Object.assign(match.season.progression.counters, {
+    passesCompleted: 41,
+    throughCompleted: 7,
+    crossesCompleted: 4,
+    goals: 8,
+    cleanTackles: 12,
+    saves: 3,
+    substitutions: 2,
+    sprintSeconds: 19.4,
+  });
   match.banner = { title: 'FULL TIME — WIN', subtitle: '8:00 final in the rain · season table updated', color: '#f2c230', age: 1, ttl: 99 };
   match.timeline = [
     { clock: '1:42', text: 'GOAL Delta Cobras: Fajar finishes the through lane', tone: 'goal' },
@@ -103,11 +146,13 @@ export function applyShotScenario(match, shot) {
   if (!shot) return { clubhouseOpen: false };
   if (shot === 'cover') {
     arrangeAttractAttack(match);
+    seedProgression(match, ['first-touch', 'ten-passes', 'canal-thread', 'sprint-torrent', 'clean-strip', 'shape-council']);
+    pushEvent(match, 'Passing lane open — E threads the runner', 'lane', 8);
     match.weather.time = 8.4;
     match.ball.trail = [
-      { x: 79.5, y: 40.5, z: 0, age: 0.24 },
-      { x: 82.3, y: 39.4, z: 0, age: 0.15 },
-      { x: 84.4, y: 38.2, z: 0, age: 0.06 },
+      { x: 75.5, y: 40.5, z: 0, age: 0.24 },
+      { x: 78.3, y: 39.4, z: 0, age: 0.15 },
+      { x: 80.4, y: 38.2, z: 0, age: 0.06 },
     ];
   } else if (shot === 'midfield') {
     arrangeMidfield(match);

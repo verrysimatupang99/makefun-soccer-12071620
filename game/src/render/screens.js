@@ -1,5 +1,7 @@
-import { ACTION_LIST, CLUBS, SEASON_FIXTURES, TACTICS, UI_COPY } from '../config.js';
+import { ACTION_LIST, CLUBS, SEASON_FIXTURES, TACTICS, UI_COPY, WEATHER_FRONTS } from '../config.js';
 import { formatClock } from '../math.js';
+import { featCount, latestUnlockedFeats, FEATS } from '../progression.js';
+import { traitInfo, traitsForPlayer } from '../traits.js';
 import { drawClubCrest, panel } from './branding.js';
 
 function text(ctx, value, x, y, size, color, align = 'left', weight = 800) {
@@ -76,18 +78,26 @@ export function drawClubhouse(ctx, match, ui) {
   panel(ctx, 122, 574, 510, 122, 0.72);
   text(ctx, `${chosen.short} MATCHDAY SQUAD — 7 STARTERS + 3 RAIN RESERVES`, 140, 598, 12, chosen.colors.primary, 'left', 900);
   chosen.squad.forEach(([name, number, role], index) => {
-    const col = index % 4;
-    const row = Math.floor(index / 4);
-    text(ctx, `${number} ${name}`, 140 + col * 116, 618 + row * 25, 9.5, '#d6eee1', 'left', 800);
-    text(ctx, role, 140 + col * 116, 629 + row * 25, 7.5, '#719f90', 'left', 900);
+    const col = index % 5;
+    const row = Math.floor(index / 5);
+    const x = 140 + col * 96;
+    const y = 618 + row * 29;
+    const traits = traitsForPlayer(role, number, ui.selectedClubIndex, index).map((id) => traitInfo(id).short).join('/');
+    text(ctx, `${number} ${name.split(' ')[0]}`, x, y, 8.7, '#d6eee1', 'left', 800);
+    text(ctx, `${role} · ${traits}`, x, y + 11, 7.2, '#e8df91', 'left', 900);
   });
-  text(ctx, `Bench: ${chosen.bench.map(([name, number]) => `${number} ${name.split(' ')[0]}`).join(' · ')}`, 140, 676, 9, '#9fc8ba', 'left', 800);
-  text(ctx, 'SYSTEMS: stamina drain · auto substitution · keeper dives · offside-light · cards · wet skid', 140, 690, 8.5, '#f2c230', 'left', 900);
+  text(ctx, `Bench: ${chosen.bench.map(([name, number]) => `${number} ${name.split(' ')[0]}`).join(' · ')}`, 140, 676, 8.7, '#9fc8ba', 'left', 800);
+  text(ctx, 'SYSTEMS: stamina drain · auto substitution · keeper dives · offside-light · cards · wet skid · trait modifiers', 140, 690, 8.2, '#f2c230', 'left', 900);
 
-  panel(ctx, 680, 526, 470, 82, 0.64);
-  text(ctx, 'RAIN-MATCH RULESET', 700, 550, 12, '#82ddd2', 'left', 900);
-  text(ctx, '8:00 compressed clock · hydration at 4:00 · instant kickoff after goals', 700, 572, 10.5, '#d6eee1', 'left', 800);
-  text(ctx, 'Fouls card repeat offenders; second yellows remove a player. Deep puddles cut traction.', 700, 591, 9.5, '#9fc8ba', 'left', 800);
+  panel(ctx, 680, 522, 470, 88, 0.64);
+  text(ctx, '6-FIXTURE STORM SLATE', 700, 545, 12, '#82ddd2', 'left', 900);
+  WEATHER_FRONTS.forEach((front, index) => {
+    const x = 700 + (index % 2) * 218;
+    const y = 568 + Math.floor(index / 2) * 15;
+    text(ctx, `${index + 1}`, x, y, 8.5, front.color, 'left', 900);
+    text(ctx, front.short.toUpperCase(), x + 16, y, 8.4, '#d6eee1', 'left', 900);
+  });
+  text(ctx, '8:00 clock · hydration 4:00 · cards · instant kickoff · wind/skid/stamina shift by front', 700, 606, 8.1, '#9fc8ba', 'left', 800);
 
   text(ctx, '3 TACTICAL PRESETS', 680, layout.y + 88, 15, '#82ddd2', 'left', 900);
   for (const region of layout.regions.filter((item) => item.type === 'tactic')) {
@@ -111,7 +121,7 @@ export function drawClubhouse(ctx, match, ui) {
   ctx.beginPath();
   ctx.roundRect(start.x, start.y, start.w, start.h, 15);
   ctx.fill();
-  text(ctx, 'KICK OFF THE 8-MINUTE SEASON', start.x + start.w / 2, start.y + 31, 19, '#07120e', 'center', 900);
+  text(ctx, 'KICK OFF THE 6-FIXTURE SEASON', start.x + start.w / 2, start.y + 31, 19, '#07120e', 'center', 900);
   text(ctx, `${CLUBS[ui.selectedClubIndex].name} · ${TACTICS[ui.selectedTacticIndex].name} · Enter / click`, start.x + start.w / 2, start.y + 50, 11, '#294132', 'center', 900);
 
   text(ctx, `${ACTION_LIST.length} actions: move, pass, charged shot, slide, sprint, switch, through, cross, 3 shapes, keeper rush`, 96, 756, 11, '#8fc4b7', 'left', 900);
@@ -150,17 +160,23 @@ export function drawFulltime(ctx, match) {
   drawComparisonRow(ctx, 'TACKLES', match.stats.home.tackles, match.stats.away.tackles, 222, 356);
   drawComparisonRow(ctx, 'FOULS', match.stats.home.fouls, match.stats.away.fouls, 222, 381);
   drawComparisonRow(ctx, 'SAVES', match.stats.home.saves, match.stats.away.saves, 222, 406);
-  text(ctx, 'home gold · away cyan', 222, 424, 9, '#688f81', 'left', 800);
+  text(ctx, 'home gold · away cyan', 222, 418, 9, '#688f81', 'left', 800);
 
   panel(ctx, 198, 440, 390, 122, 0.66);
-  text(ctx, 'KEY RAIN-MATCH EVENTS', 222, 466, 12, '#f2c230', 'left', 900);
-  const timeline = match.timeline.slice(-4);
-  timeline.forEach((item, index) => {
-    const y = 490 + index * 17;
-    text(ctx, item.clock, 222, y, 9, '#82ddd2', 'left', 900);
-    text(ctx, item.text.length > 48 ? `${item.text.slice(0, 47)}…` : item.text, 270, y, 8.5, '#d6eee1', 'left', 800);
+  text(ctx, `SEASON FEATS ${featCount(match.season)}/${FEATS.length}`, 222, 466, 12, '#f2c230', 'left', 900);
+  const latest = latestUnlockedFeats(match.season, 4);
+  latest.forEach((feat, index) => {
+    const y = 489 + index * 17;
+    text(ctx, '◆', 222, y, 9, '#f2c230', 'left', 900);
+    text(ctx, feat.name.toUpperCase(), 238, y, 8.8, '#d6eee1', 'left', 900);
+    text(ctx, feat.detail.length > 34 ? `${feat.detail.slice(0, 33)}…` : feat.detail, 370, y, 7.4, '#8fc4b7', 'left', 700);
   });
-  if (timeline.length === 0) text(ctx, 'No whistles: a clean monsoon chess match.', 222, 492, 10, '#9fc8ba', 'left', 800);
+  if (latest.length === 0) {
+    text(ctx, 'No feats yet — pass, tackle, sprint, shoot and rotate shapes to unlock them.', 222, 492, 9, '#9fc8ba', 'left', 800);
+    text(ctx, `${FEATS.slice(0, 4).map((feat) => feat.name).join(' · ')}…`, 222, 515, 8, '#e8df91', 'left', 800);
+  }
+  const counters = match.season.progression.counters;
+  text(ctx, `${counters.passesCompleted} passes · ${counters.cleanTackles} clean tackles · ${counters.saves} saves · ${counters.substitutions} subs`, 222, 552, 8.2, '#82ddd2', 'left', 900);
 
   panel(ctx, 640, 246, 420, 316, 0.72);
   text(ctx, 'MONSOON LIGA TABLE — 4 CLUBS', 668, 276, 15, '#82ddd2', 'left', 900);
@@ -177,13 +193,23 @@ export function drawFulltime(ctx, match) {
     text(ctx, `${row.points} PTS`, 1002, y, 13, user ? '#f2c230' : '#e5f2e9', 'right', 900);
   });
 
+  text(ctx, `STORM FRONT — ${match.weather.frontName.toUpperCase()}`, 668, 486, 10, match.weather.frontColor, 'left', 900);
+  text(ctx, WEATHER_FRONTS[match.season.fixtureIndex % WEATHER_FRONTS.length]?.description ?? 'Rain-shaped football.', 668, 503, 8.4, '#9fc8ba', 'left', 800);
+  const timeline = match.timeline.slice(-3);
+  timeline.forEach((item, index) => {
+    const y = 525 + index * 13;
+    text(ctx, item.clock, 668, y, 7.8, '#82ddd2', 'left', 900);
+    text(ctx, item.text.length > 52 ? `${item.text.slice(0, 51)}…` : item.text, 707, y, 7.7, '#d6eee1', 'left', 800);
+  });
+  if (timeline.length === 0) text(ctx, 'No whistles: a clean monsoon chess match.', 668, 525, 8, '#9fc8ba', 'left', 800);
+
   if (match.season.complete) {
     const champion = CLUBS[match.season.championIndex ?? match.season.userClubIndex];
     text(ctx, `SEASON COMPLETE — ${champion.name.toUpperCase()} LIFT THE RAIN JUG`, 640, 608, 22, '#f2c230', 'center', 900);
-    text(ctx, 'Three compressed fixtures decide the community title.', 640, 634, 12, '#bde4d7', 'center', 800);
+    text(ctx, 'Six compressed fixtures and six storm fronts decide the community title.', 640, 634, 12, '#bde4d7', 'center', 800);
   } else {
-    text(ctx, 'PRESS ENTER FOR THE NEXT 8:00 FIXTURE', 640, 612, 20, '#f2c230', 'center', 900);
-    text(ctx, 'Fatigue carries the story forward; fresh opponents arrive with new shapes.', 640, 638, 12, '#bde4d7', 'center', 800);
+    text(ctx, `PRESS ENTER FOR FIXTURE ${match.season.fixtureIndex + 2}/6`, 640, 612, 20, '#f2c230', 'center', 900);
+    text(ctx, `${SEASON_FIXTURES[match.season.fixtureIndex + 1]?.label ?? 'Season finale'} brings a new storm front and a reversed rivalry.`, 640, 638, 12, '#bde4d7', 'center', 800);
   }
   text(ctx, 'WIN / DRAW / LOSS STATE · SUBSTITUTIONS · CARDS · GOALKEEPER SAVES · OFFSIDE-LIGHT', 640, 680, 11, '#7ea898', 'center', 900);
   ctx.restore();

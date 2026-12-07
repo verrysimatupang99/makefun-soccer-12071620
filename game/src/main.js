@@ -61,6 +61,7 @@ function processGlobalInput() {
     } else if (hit?.type === 'close') {
       ui.clubhouseOpen = false;
     }
+    input.mouse.clicked = false;
     return;
   }
 
@@ -75,6 +76,8 @@ function processGlobalInput() {
 
   if (!shotMode && match.attract && input.anyActivity && !input.anyPressed('Escape')) {
     beginInteractiveMatch();
+    input.mouse.clicked = false;
+    input.mouse.rightClicked = false;
     return;
   }
 

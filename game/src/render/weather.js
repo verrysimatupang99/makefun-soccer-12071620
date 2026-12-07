@@ -14,11 +14,18 @@ export function drawWeather(ctx, match, foreground = true) {
 
   if (!foreground) {
     const mist = ctx.createLinearGradient(0, frame.y, 0, frame.y + frame.h);
-    mist.addColorStop(0, 'rgba(149,200,191,0.04)');
-    mist.addColorStop(0.5, 'rgba(149,200,191,0.09)');
+    mist.addColorStop(0, `${match.weather.frontColor}10`);
+    mist.addColorStop(0.5, `${match.weather.frontColor}1d`);
     mist.addColorStop(1, 'rgba(8,16,13,0.12)');
     ctx.fillStyle = mist;
     ctx.fillRect(frame.x, frame.y, frame.w, frame.h);
+    if (match.weather.frontId === 'steam-haze') {
+      ctx.fillStyle = 'rgba(232,223,145,0.045)';
+      for (let band = 0; band < 5; band++) {
+        const y = frame.y + 42 + band * 112 + Math.sin(time * 0.35 + band) * 9;
+        ctx.fillRect(frame.x, y, frame.w, 20 + band * 2);
+      }
+    }
     ctx.restore();
     return;
   }
@@ -29,16 +36,17 @@ export function drawWeather(ctx, match, foreground = true) {
     const baseX = hash01(i, 1) * (VIEW.width + 220) - 110;
     const baseY = hash01(i, 2) * (VIEW.height + 180) - 90;
     const speed = 260 + hash01(i, 3) * 270 * intensity;
-    const wind = -75 - intensity * 28;
+    const wind = -38 + match.weather.windX * 128 - intensity * 18;
+    const verticalGust = match.weather.windY * 34;
     const x = (baseX + wind * time + VIEW.width * 2) % (VIEW.width + 160) - 80;
-    const y = (baseY + speed * time) % (VIEW.height + 130) - 65;
+    const y = (baseY + (speed + verticalGust) * time) % (VIEW.height + 130) - 65;
     const len = 9 + hash01(i, 4) * 16 * intensity;
     const alpha = 0.13 + hash01(i, 5) * 0.24;
-    ctx.strokeStyle = `rgba(178,225,222,${alpha})`;
+    ctx.strokeStyle = `${match.weather.frontColor}${Math.round((alpha + 0.05) * 255).toString(16).padStart(2, '0')}`;
     ctx.lineWidth = hash01(i, 6) > 0.82 ? 1.6 : 0.9;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x - len * 0.28, y + len);
+    ctx.lineTo(x + len * (wind / 210), y + len);
     ctx.stroke();
   }
 

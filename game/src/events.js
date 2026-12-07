@@ -3,7 +3,7 @@ import { formatClock } from './math.js';
 export function pushEvent(match, text, tone = 'info', ttl = 4.2) {
   match.events.push({ text, tone, ttl, age: 0 });
   if (match.events.length > 5) match.events.shift();
-  if (['goal', 'foul', 'hydration', 'result', 'keeper'].includes(tone)) {
+  if (['goal', 'foul', 'hydration', 'result', 'keeper', 'feat'].includes(tone)) {
     match.timeline.push({ clock: formatClock(match.clock), text, tone });
     if (match.timeline.length > 9) match.timeline.shift();
   }

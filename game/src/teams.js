@@ -1,5 +1,6 @@
 import { CLUBS, ROLE_BASE, WORLD } from './config.js';
 import { absoluteX, clamp } from './math.js';
+import { speedMultiplierFor, traitsForPlayer } from './traits.js';
 
 function formationSpot(side, role, laneIndex) {
   const direction = side === 'home' ? 1 : -1;
@@ -18,7 +19,8 @@ export function createTeamState(clubIndex, side, tacticIndex = 1) {
   const players = club.squad.map(([name, number, role], squadIndex) => {
     const laneIndex = roleCounts[role]++;
     const spot = formationSpot(side, role, laneIndex);
-    const speedBias = club.stats.pace / 78;
+    const traits = traitsForPlayer(role, number, clubIndex, squadIndex);
+    const speedBias = (club.stats.pace / 78) * speedMultiplierFor({ role, traits });
     return {
       id: `${side}-${squadIndex}`,
       team: side,
@@ -27,6 +29,7 @@ export function createTeamState(clubIndex, side, tacticIndex = 1) {
       name,
       number,
       role,
+      traits,
       laneIndex,
       x: spot.x,
       y: spot.y,
@@ -107,13 +110,18 @@ export function makeSubstitution(team, match) {
   const incoming = team.bench.shift();
   team.substitutionsLeft -= 1;
   outgoing.active = false;
+  const reserveIndex = 7 + incoming.index;
+  const traits = traitsForPlayer(incoming.role, incoming.number, team.clubIndex, reserveIndex);
+  const speedBias = (team.club.stats.pace / 78) * speedMultiplierFor({ role: incoming.role, traits });
   const substitute = {
     ...outgoing,
     id: `${team.side}-sub-${incoming.index}`,
-    squadIndex: outgoing.squadIndex,
+    squadIndex: reserveIndex,
     name: incoming.name,
     number: incoming.number,
     role: incoming.role,
+    traits,
+    baseSpeed: ROLE_BASE[incoming.role].speed * speedBias,
     stamina: 98,
     active: true,
     isSubstitute: true,
