@@ -1,0 +1,222 @@
+import { ACTION_LIST, MATCH, SEASON_FIXTURES, TACTICS, UI_COPY } from '../config.js';
+import { clamp, formatClock, pulse } from '../math.js';
+import { ballOwner, selectedPlayer } from '../actions.js';
+import { drawClubCrest, panel } from './branding.js';
+
+function text(ctx, value, x, y, size, color, align = 'left', weight = 800) {
+  ctx.font = `${weight} ${size}px Trebuchet MS, Segoe UI, sans-serif`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = color;
+  ctx.fillText(value, x, y);
+}
+
+function drawScoreboard(ctx, match) {
+  const x = 330;
+  const y = 8;
+  const w = 620;
+  const h = 68;
+  panel(ctx, x, y, w, h, 0.9);
+  const home = match.teams.home.club;
+  const away = match.teams.away.club;
+
+  drawClubCrest(ctx, home, x + 42, y + 35, 23);
+  drawClubCrest(ctx, away, x + w - 42, y + 35, 23);
+  text(ctx, home.short, x + 76, y + 30, 19, home.colors.primary, 'left', 900);
+  text(ctx, away.short, x + w - 76, y + 30, 19, away.colors.primary, 'right', 900);
+  text(ctx, home.city.toUpperCase(), x + 76, y + 49, 10, '#8fb7a8', 'left', 800);
+  text(ctx, away.city.toUpperCase(), x + w - 76, y + 49, 10, '#8fb7a8', 'right', 800);
+
+  text(ctx, `${match.score.home} — ${match.score.away}`, x + w / 2, y + 34, 31, '#f4f0d5', 'center', 900);
+  const clockColor = match.clock >= MATCH.virtualSeconds - 60 && match.phase === 'live' ? '#ff9c58' : '#f2c230';
+  text(ctx, formatClock(match.clock), x + w / 2, y + 59, 22, clockColor, 'center', 900);
+  text(ctx, '/ 8:00', x + w / 2 + 54, y + 59, 11, '#91b8ad', 'left', 800);
+
+  const fixture = SEASON_FIXTURES[Math.min(match.season.fixtureIndex, SEASON_FIXTURES.length - 1)].label;
+  text(ctx, fixture.toUpperCase(), x + w / 2, y + 12, 9, '#78a697', 'center', 900);
+
+  const rainW = 74;
+  ctx.fillStyle = 'rgba(5,10,8,0.8)';
+  ctx.fillRect(x + w - 112, y + 12, rainW, 6);
+  ctx.fillStyle = '#82ddd2';
+  ctx.fillRect(x + w - 112, y + 12, rainW * clamp(match.weather.intensity / 1.55, 0, 1), 6);
+  text(ctx, 'RAIN', x + w - 122, y + 18, 8, '#82ddd2', 'right', 900);
+
+  text(ctx, UI_COPY.title, 28, 30, 21, '#f2c230', 'left', 900);
+  text(ctx, '4 CLUBS · 40 PLAYERS · 12 ACTIONS · 8-MINUTE SEASONS', 28, 49, 10, '#8fc4b7', 'left', 900);
+  text(ctx, match.userActive ? `YOU CONTROL ${home.name.toUpperCase()}` : 'LIVE ATTRACT MATCH — ANY KEY TAKES CONTROL', 965, 30, 11, match.userActive ? '#f2c230' : '#b9eee5', 'left', 900);
+  text(ctx, 'ESC CLUBHOUSE · M SOUND', 965, 49, 10, '#719a8d', 'left', 800);
+}
+
+function drawActionGrid(ctx, match) {
+  const x = 28;
+  const y = 729;
+  const w = 410;
+  const h = 62;
+  panel(ctx, x, y, w, h, 0.82);
+  text(ctx, '12 TACTICAL ACTIONS', x + 14, y + 16, 12, '#f2c230', 'left', 900);
+  const cols = 4;
+  const cellW = (w - 28) / cols;
+  for (let i = 0; i < ACTION_LIST.length; i++) {
+    const row = Math.floor(i / cols);
+    const col = i % cols;
+    const action = ACTION_LIST[i];
+    const cx = x + 14 + col * cellW;
+    const cy = y + 27 + row * 12;
+    const active =
+      (action.id === 'press' && match.teams.home.tacticIndex === 0) ||
+      (action.id === 'possess' && match.teams.home.tacticIndex === 1) ||
+      (action.id === 'block' && match.teams.home.tacticIndex === 2) ||
+      (action.id === 'sprint' && match.shotCharge > 0);
+    ctx.fillStyle = active ? 'rgba(242,194,48,0.2)' : 'rgba(126,177,159,0.08)';
+    ctx.fillRect(cx, cy - 9, cellW - 5, 11);
+    text(ctx, `${i + 1}`, cx + 3, cy, 8, active ? '#f2c230' : '#82ddd2', 'left', 900);
+    text(ctx, action.keys.toUpperCase(), cx + 14, cy, 7.5, '#d3eadf', 'left', 800);
+  }
+}
+
+function drawPlayerPanel(ctx, match) {
+  const x = 456;
+  const y = 729;
+  const w = 370;
+  const h = 62;
+  panel(ctx, x, y, w, h, 0.84);
+  const player = selectedPlayer(match);
+  if (!player) return;
+  const club = match.teams.home.club;
+  drawClubCrest(ctx, club, x + 28, y + 31, 18);
+  text(ctx, player.name.toUpperCase(), x + 55, y + 21, 14, '#f4f0d5', 'left', 900);
+  text(ctx, `${player.role} #${player.number}${player.isSubstitute ? ' · SUB' : ''}`, x + 55, y + 36, 10, '#8fc4b7', 'left', 900);
+
+  const bx = x + 55;
+  const by = y + 46;
+  const bw = 158;
+  ctx.fillStyle = 'rgba(3,10,8,0.9)';
+  ctx.fillRect(bx, by, bw, 8);
+  const stamina = clamp(player.stamina / 100, 0, 1);
+  const staminaColor = stamina > 0.55 ? '#8be28b' : stamina > 0.28 ? '#f2c230' : '#e84f3d';
+  ctx.fillStyle = staminaColor;
+  ctx.fillRect(bx, by, bw * stamina, 8);
+  ctx.strokeStyle = 'rgba(240,255,240,0.3)';
+  ctx.strokeRect(bx, by, bw, 8);
+  text(ctx, `STAMINA ${Math.round(player.stamina)}`, bx + bw + 8, by + 8, 9, staminaColor, 'left', 900);
+
+  if (match.shotCharge > 0) {
+    const cx = x + 262;
+    const cy = y + 20;
+    ctx.fillStyle = 'rgba(3,10,8,0.9)';
+    ctx.fillRect(cx, cy, 88, 10);
+    ctx.fillStyle = '#ffdf68';
+    ctx.fillRect(cx, cy, 88 * match.shotCharge, 10);
+    ctx.strokeStyle = '#fff1a8';
+    ctx.strokeRect(cx, cy, 88, 10);
+    text(ctx, 'SHOT', cx, cy + 25, 9, '#ffdf68', 'left', 900);
+  } else {
+    const owner = ballOwner(match);
+    const risk = TACTICS[match.teams.home.tacticIndex].risk + (owner && owner.team !== 'home' ? 0.12 : 0);
+    const riskLabel = risk > 0.72 ? 'HIGH' : risk > 0.45 ? 'MED' : 'LOW';
+    const riskColor = risk > 0.72 ? '#ff8d64' : risk > 0.45 ? '#f2c230' : '#8be28b';
+    text(ctx, `TACKLE RISK ${riskLabel}`, x + 262, y + 14, 8.5, riskColor, 'left', 900);
+    text(ctx, owner?.team === 'home' ? 'BALL: GOLD POSSESSION' : 'BALL: RECOVER / PRESS', x + 262, y + 31, 10, owner?.team === 'home' ? '#f2c230' : '#e97642', 'left', 900);
+    text(ctx, 'J PASS · K SHOT · L TACKLE', x + 262, y + 48, 9, '#b8dcd0', 'left', 800);
+  }
+}
+
+function drawTacticPanel(ctx, match) {
+  const x = 842;
+  const y = 729;
+  const w = 410;
+  const h = 62;
+  panel(ctx, x, y, w, h, 0.82);
+  const tactic = TACTICS[match.teams.home.tacticIndex];
+  text(ctx, 'ACTIVE SHAPE', x + 14, y + 16, 10, '#82ddd2', 'left', 900);
+  text(ctx, tactic.name.toUpperCase(), x + 14, y + 38, 18, tactic.color, 'left', 900);
+  text(ctx, tactic.description, x + 14, y + 54, 8.5, '#a9c9bd', 'left', 700);
+
+  for (let i = 0; i < TACTICS.length; i++) {
+    const item = TACTICS[i];
+    const px = x + 257 + i * 46;
+    ctx.fillStyle = i === match.teams.home.tacticIndex ? item.color : 'rgba(126,177,159,0.13)';
+    ctx.beginPath();
+    ctx.roundRect(px, y + 16, 40, 30, 7);
+    ctx.fill();
+    text(ctx, String(i + 1), px + 20, y + 29, 12, i === match.teams.home.tacticIndex ? '#07120e' : '#d4eee3', 'center', 900);
+    text(ctx, item.short, px + 20, y + 41, 7, i === match.teams.home.tacticIndex ? '#07120e' : '#9ec9ba', 'center', 900);
+  }
+  const subText = `${match.teams.home.substitutionsLeft} SUBS · HYDRATION 4:00`;
+  text(ctx, subText, x + 260, y + 58, 9, '#8fc4b7', 'left', 900);
+}
+
+function drawTicker(ctx, match) {
+  if (match.events.length === 0) return;
+  const event = match.events[match.events.length - 1];
+  const ageFade = clamp(1 - Math.max(0, event.age - event.ttl + 0.55) / 0.55, 0, 1);
+  const w = Math.min(760, 210 + event.text.length * 7);
+  const x = (1280 - w) / 2;
+  const y = 694;
+  ctx.save();
+  ctx.globalAlpha = ageFade;
+  panel(ctx, x, y, w, 28, 0.78);
+  const colors = {
+    goal: '#f2c230', foul: '#ff8d64', tactic: '#82ddd2', hydration: '#a9eee2', lane: '#f2c230', keeper: '#b7e7ff', tackle: '#d7fff1', result: '#f4f0d5', info: '#b9d8cc',
+  };
+  text(ctx, event.text, x + w / 2, y + 19, 13, colors[event.tone] ?? colors.info, 'center', 900);
+  ctx.restore();
+}
+
+function drawBanner(ctx, match) {
+  if (!match.banner) return;
+  const banner = match.banner;
+  const age = banner.age ?? match.phaseTime;
+  const alpha = clamp(1 - Math.max(0, age - banner.ttl + 0.45) / 0.45, 0, 1);
+  const scale = 1 + Math.max(0, 0.18 - age) * 2.2;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(640, 306);
+  ctx.scale(scale, scale);
+  const width = Math.max(390, banner.title.length * 22);
+  ctx.fillStyle = 'rgba(4,13,10,0.86)';
+  ctx.strokeStyle = banner.color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(-width / 2, -56, width, 104, 18);
+  ctx.fill();
+  ctx.stroke();
+  text(ctx, banner.title, 0, -10, 34, banner.color, 'center', 900);
+  text(ctx, banner.subtitle, 0, 23, 14, '#dff4e9', 'center', 800);
+  ctx.restore();
+}
+
+function drawStatChips(ctx, match) {
+  const x = 78;
+  const y = 82;
+  ctx.save();
+  ctx.fillStyle = 'rgba(4,13,10,0.56)';
+  ctx.beginPath();
+  ctx.roundRect(x, y, 212, 32, 8);
+  ctx.fill();
+  const shots = `${match.stats.home.shots}-${match.stats.away.shots}`;
+  const fouls = `${match.stats.home.fouls}-${match.stats.away.fouls}`;
+  text(ctx, `SHOTS ${shots} · FOULS ${fouls} · SAVES ${match.stats.home.saves + match.stats.away.saves}`, x + 12, y + 20, 10, '#c6e2d6', 'left', 900);
+  ctx.restore();
+}
+
+export function drawHud(ctx, match, compact = false) {
+  drawScoreboard(ctx, match);
+  if (!compact) {
+    drawStatChips(ctx, match);
+    drawTicker(ctx, match);
+    drawActionGrid(ctx, match);
+    drawPlayerPanel(ctx, match);
+    drawTacticPanel(ctx, match);
+  }
+  drawBanner(ctx, match);
+
+  if (!match.userActive && match.attract) {
+    const alpha = 0.65 + pulse(match.time, 0.6) * 0.25;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    text(ctx, `PRESS ANY KEY — TAKE ${match.teams.home.club.name.toUpperCase()} THROUGH THE BOX`, 640, 686, 15, '#f6d56a', 'center', 900);
+    ctx.restore();
+  }
+}
