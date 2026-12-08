@@ -1,6 +1,6 @@
 # Monsoon Liga
 
-**Monsoon Liga is an original rain-soaked arcade football game: 4 fictional Southeast Asian community clubs, 40 named players, 12 tactical actions, 12 player traits, 26 season feats, 6 distinct storm fronts, and a 6-fixture season of compressed 8-minute canvas matches.**
+**Monsoon Liga is an original rain-soaked arcade football game: 4 fictional Southeast Asian community clubs, 40 named players, 12 tactical actions, 12 player traits, 30 season feats, 6 distinct storm fronts, and a 6-fixture season of compressed 8-minute canvas matches.**
 
 [![make.fun · best-soccer-game-20261207-1600](https://make.fun/badge/best-soccer-game-20261207-1600.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 [![rank](https://make.fun/badge/best-soccer-game-20261207-1600/verrysimatupang99/makefun-soccer-12071620/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
@@ -19,9 +19,9 @@ Open `game/index.html` in a browser. No build step, install step, or network-loa
 
 ## Systems in the season
 
-The simulation includes seven starters and three rain reserves per club, trait-modified speed/passing/shooting/tackling/keeping, stamina drain and recovery, sprint cost, automatic substitutions, wet-ball skid and inertia, puddle hydroplaning, tactical team shapes, goalkeeper positioning and distribution, fouls, yellow/red cards, offside-light lanes, throw-ins, corners with a marked near-post lane, goal kicks, a hydration break, immediate restarts after goals, broadcast zoom with a full-pitch minimap, six weather fronts that alter wind/skidding/slipping/stamina/lightning, season-long feat progression, and a complete four-club league table.
+The simulation includes seven starters and three rain reserves per club, trait-modified speed/passing/shooting/tackling/keeping, stamina drain and recovery, sprint cost, automatic substitutions, wet-ball skid and inertia, puddle hydroplaning, tactical team shapes, a rival AI that reshapes its pressing/block/canals during the match, quality-dependent pass and shot error, wet first touches that can spill loose, defender shot blocks, goalkeeper positioning and distribution, fouls, yellow/red cards, offside-light lanes, throw-ins, corners with a marked near-post lane, goal kicks, a hydration break, immediate restarts after goals, broadcast zoom with a full-pitch minimap, six weather fronts that alter wind/skidding/slipping/stamina/lightning, season-long feat progression, and a complete four-club league table.
 
-The readable-match layer is deliberate: live passing-lane percentages, shot-window percentages, foul-risk warnings, interception/completion verdicts, a chained monsoon surge meter, a magnified floodlight lens over final-third decisions, goal replay evidence lines, quantified match statistics, persistent season feats, and outcome screens that show exactly why the last move succeeded or failed.
+The readable-match layer is deliberate: live passing-lane percentages, shot-window percentages, foul-risk warnings, interception/completion/block/heavy-touch verdicts, curved pass-chain evidence, a chained monsoon surge meter, a rival-shape counter panel, a magnified floodlight lens over final-third decisions, goal replay evidence lines, quantified match statistics, persistent season feats, and outcome screens that show exactly why the last move succeeded or failed. The kampung frame uses bunting, umbrellas, floodlights, food stalls and vertical Indonesian pitch-side boards rather than a generic stadium wrapper.
 
 ## Entry layout
 

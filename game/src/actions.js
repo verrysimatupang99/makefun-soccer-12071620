@@ -72,9 +72,28 @@ function markPassLane(match, player, targetX, targetY, target, type, quality = n
   };
 }
 
+function qualityAdjustedDirection(match, direction, speed, type, quality) {
+  const laneScore = quality?.score ?? 0.62;
+  const baseError = type === 'shot' ? 0.17 : type === 'cross' ? 0.105 : 0.075;
+  const rainError = clamp((match.weather.intensity - 0.75) * (type === 'shot' ? 0.045 : 0.022), 0, 0.05);
+  const rushError = type === 'shot' ? clamp((speed - 25) * 0.0022, 0, 0.035) : 0;
+  const error = baseError * (1 - laneScore) + rainError + rushError;
+  const signed = (match.rng() * 2 - 1) * error;
+  const cos = Math.cos(signed);
+  const sin = Math.sin(signed);
+  return {
+    x: direction.x * cos - direction.y * sin,
+    y: direction.x * sin + direction.y * cos,
+    len: direction.len,
+    errorDegrees: Math.abs(signed) * 180 / Math.PI,
+    spinBias: signed * 11,
+  };
+}
+
 function releaseBall(match, player, targetX, targetY, speed, lift, type, target = null, quality = null) {
-  const direction = normalize(targetX - player.x, targetY - player.y);
-  if (direction.len < 0.01) return false;
+  const rawDirection = normalize(targetX - player.x, targetY - player.y);
+  if (rawDirection.len < 0.01) return false;
+  const direction = qualityAdjustedDirection(match, rawDirection, speed, type, quality);
   match.ball.owner = null;
   match.ball.x = player.x + direction.x * 0.9;
   match.ball.y = player.y + direction.y * 0.9;
@@ -82,7 +101,7 @@ function releaseBall(match, player, targetX, targetY, speed, lift, type, target 
   match.ball.vx = direction.x * speed + player.vx * 0.24;
   match.ball.vy = direction.y * speed + player.vy * 0.24;
   match.ball.vz = lift;
-  match.ball.spin = (match.rng() - 0.5) * 5;
+  match.ball.spin = (match.rng() - 0.5) * 5 + direction.spinBias;
   match.ball.lastTouch = player.id;
   match.ball.lastTouchTeam = player.team;
   match.ball.lastKickType = type;
@@ -94,6 +113,7 @@ function releaseBall(match, player, targetX, targetY, speed, lift, type, target 
     clock: match.clock,
     distanceToGoal: Math.hypot(player.x - attackingGoalX(teamOf(match, player.team)), player.y - WORLD.height / 2),
     quality,
+    errorDegrees: direction.errorDegrees,
   };
   if (type === 'shot') {
     match.attackTrace = {
@@ -111,6 +131,10 @@ function releaseBall(match, player, targetX, targetY, speed, lift, type, target 
       passerId: player.id,
       targetId: target.id,
       type,
+      x1: player.x,
+      y1: player.y,
+      x2: targetX,
+      y2: targetY,
       offside: offside.offside,
       lineU: offside.lineU,
       quality,

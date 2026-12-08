@@ -4,6 +4,7 @@ import { attackingGoalX, ballOwner, selectedPlayer, teamOf } from '../actions.js
 import { activePlayers } from '../teams.js';
 import { traitLabels } from '../traits.js';
 import { calculateShotWindow } from '../quality.js';
+import { FEATS } from '../progression.js';
 import { worldToScreen } from './projection.js';
 
 function labelPill(ctx, text, x, y, color, size = 10) {
@@ -165,7 +166,7 @@ function drawFeatFlash(ctx, match) {
   ctx.save();
   ctx.globalAlpha = clamp(1 - Math.max(0, t - 0.72) / 0.28, 0, 1);
   const y = 132 - Math.sin(t * Math.PI) * 8;
-  labelPill(ctx, `FEAT ${unlocked}/26 — ${flash.title.toUpperCase()}`, 640, y, '#f2c230', 14);
+  labelPill(ctx, `FEAT ${unlocked}/${FEATS.length} — ${flash.title.toUpperCase()}`, 640, y, '#f2c230', 14);
   ctx.restore();
 }
 

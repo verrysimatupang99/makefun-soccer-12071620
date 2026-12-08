@@ -264,6 +264,6 @@ export const ROLE_BASE = Object.freeze({
 
 export const UI_COPY = Object.freeze({
   title: 'MONSOON LIGA',
-  strap: '4 clubs · 40 players · 12 actions · 26 feats · 12 traits · 6 storm fronts · 8:00 matches',
+  strap: '4 clubs · 40 players · 12 actions · 30 feats · 12 traits · 6 storm fronts · 8:00 matches',
   instruction: 'First touch takes control. Escape opens clubhouse.',
 });

@@ -64,6 +64,66 @@ function drawPassLane(ctx, match) {
   ctx.restore();
 }
 
+function drawSurgeChains(ctx, match) {
+  let latestHomeLink = null;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const side of ['home', 'away']) {
+    const surge = match.surge?.[side];
+    const links = surge?.links ?? [];
+    for (const link of links) {
+      const a = worldToScreen(link.x1, link.y1, 0.12);
+      const b = worldToScreen(link.x2, link.y2, 0.12);
+      const fade = clamp(1 - link.age / link.ttl, 0, 1);
+      const activeBoost = surge.active > 0 ? 0.24 : 0;
+      const alpha = clamp(0.18 + fade * 0.48 + activeBoost, 0, 0.82);
+      const color = side === 'home' ? `rgba(242,194,48,${alpha})` : `rgba(130,221,210,${alpha * 0.72})`;
+      const midX = (a.x + b.x) / 2;
+      const midY = (a.y + b.y) / 2;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const arc = (link.chain % 2 === 0 ? 1 : -1) * Math.min(18, length * 0.13);
+      const cx = midX - (dy / length) * arc;
+      const cy = midY + (dx / length) * arc;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.7 + Math.min(3, link.chain * 0.45);
+      ctx.setLineDash([7, 7]);
+      ctx.lineDashOffset = -match.time * (24 + link.chain * 4);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo(cx, cy, b.x, b.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = color;
+      for (const p of [a, b]) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.2 + link.chain * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (side === 'home') latestHomeLink = { a, b, link, alpha };
+    }
+  }
+  if (latestHomeLink && latestHomeLink.link.chain >= 2 && !(match.renderLensActive && !match.renderInsideLens)) {
+    const { a, b, link } = latestHomeLink;
+    const x = (a.x + b.x) / 2;
+    const y = (a.y + b.y) / 2 - 15;
+    const label = `PASS CHAIN ×${link.chain} · SPEED +${Math.min(5, Math.max(0, link.chain - 1) * 1.3).toFixed(1)}%`;
+    ctx.font = '900 9px Trebuchet MS, sans-serif';
+    const width = ctx.measureText(label).width + 14;
+    ctx.fillStyle = 'rgba(4,14,10,0.82)';
+    ctx.strokeStyle = 'rgba(242,194,48,0.82)';
+    ctx.beginPath();
+    ctx.roundRect(x - width / 2, y - 10, width, 16, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f6d56a';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, x, y + 2);
+  }
+  ctx.restore();
+}
+
 function drawOffsideLightLine(ctx, match) {
   if (match.renderInsideLens) return;
   const owner = ballOwner(match);
@@ -336,6 +396,7 @@ export function drawEntities(ctx, match) {
   drawMatchAnalysisBehind(ctx, match);
   drawOffsideLightLine(ctx, match);
   drawPassLane(ctx, match);
+  drawSurgeChains(ctx, match);
   drawPressureCues(ctx, match);
   const players = match.players
     .filter((player) => player.active && !player.redCard)

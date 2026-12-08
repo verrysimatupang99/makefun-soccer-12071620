@@ -70,6 +70,79 @@ function drawRainCrowd(ctx, frame, time) {
   ctx.restore();
 }
 
+function drawKampungDetail(ctx, frame, time) {
+  const flags = ['#f2c230', '#82ddd2', '#e97642', '#e8df91', '#d84232'];
+  ctx.save();
+  for (const rope of [
+    { y: frame.y - 7, drop: 5 },
+    { y: frame.y + frame.h + 7, drop: -5 },
+  ]) {
+    ctx.strokeStyle = 'rgba(226,207,139,0.46)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(frame.x + 2, rope.y);
+    for (let x = frame.x + 2; x < frame.x + frame.w - 2; x += 48) {
+      ctx.quadraticCurveTo(x + 24, rope.y + rope.drop, x + 48, rope.y);
+    }
+    ctx.stroke();
+    for (let i = 0; i < 25; i++) {
+      const x = frame.x + 18 + i * 46;
+      const sway = Math.sin(time * 2.2 + i) * 1.2;
+      ctx.fillStyle = flags[(i * 3) % flags.length];
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.moveTo(x, rope.y + 1);
+      ctx.lineTo(x + 10, rope.y + 1);
+      ctx.lineTo(x + 5 + sway, rope.y + rope.drop + 8);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  for (const row of [frame.y - 25, frame.y + frame.h + 14]) {
+    for (let i = 3; i < 42; i += 6) {
+      const x = frame.x - 12 + i * 28 + ((i * 17) % 9);
+      const color = flags[(i + 1) % flags.length];
+      ctx.strokeStyle = 'rgba(232,223,145,0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, row + 1);
+      ctx.lineTo(x, row + 12);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.78;
+      ctx.beginPath();
+      ctx.arc(x, row + 2, 10, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  const stalls = [
+    { x: frame.x + frame.w - 90, y: frame.y - 47, sign: 'SATE' },
+    { x: frame.x + 22, y: frame.y + frame.h + 1, sign: 'KOPI' },
+  ];
+  for (const stall of stalls) {
+    ctx.fillStyle = '#3b1d12';
+    ctx.fillRect(stall.x, stall.y + 12, 62, 17);
+    ctx.fillStyle = '#e97642';
+    ctx.beginPath();
+    ctx.moveTo(stall.x - 5, stall.y + 13);
+    ctx.lineTo(stall.x + 31, stall.y - 1);
+    ctx.lineTo(stall.x + 67, stall.y + 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f2c230';
+    ctx.font = '900 7px Trebuchet MS, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(stall.sign, stall.x + 31, stall.y + 24);
+    ctx.fillStyle = 'rgba(255,218,125,0.32)';
+    ctx.fillRect(stall.x + 8, stall.y + 15, 46, 4);
+  }
+  ctx.restore();
+}
+
 function drawCommunityFrame(ctx, time) {
   const frame = pitchFrame();
   const sky = ctx.createLinearGradient(0, 0, 0, VIEW.height);
@@ -115,6 +188,7 @@ function drawCommunityFrame(ctx, time) {
   ctx.fillRect(frame.x - 30, frame.y - 28, frame.w + 60, 18);
   ctx.fillRect(frame.x - 30, frame.y + frame.h + 10, frame.w + 60, 18);
   drawRainCrowd(ctx, frame, time);
+  drawKampungDetail(ctx, frame, time);
   ctx.fillStyle = '#d7c073';
   ctx.font = '700 10px Trebuchet MS, sans-serif';
   ctx.textAlign = 'center';

@@ -5,6 +5,7 @@ import { FEATS, featCount } from '../progression.js';
 import { traitLabels } from '../traits.js';
 import { surgeIsActive } from '../surge.js';
 import { drawClubCrest, panel } from './branding.js';
+import { counterHintFor } from '../core/tacticalBattle.js';
 
 function text(ctx, value, x, y, size, color, align = 'left', weight = 800) {
   ctx.font = `${weight} ${size}px Trebuchet MS, Segoe UI, sans-serif`;
@@ -52,7 +53,7 @@ function drawScoreboard(ctx, match) {
   ctx.fill();
   text(ctx, UI_COPY.title, 28, 30, 21, '#f2c230', 'left', 900);
   text(ctx, '4 CLUBS · 40 PLAYERS · 12 ACTIONS', 28, 46, 9.5, '#8fc4b7', 'left', 900);
-  text(ctx, '26 FEATS · 12 TRAITS · 6 STORM FRONTS', 28, 60, 9.5, '#82ddd2', 'left', 900);
+  text(ctx, '30 FEATS · 12 TRAITS · 6 STORM FRONTS', 28, 60, 9.5, '#82ddd2', 'left', 900);
   text(ctx, match.userActive ? `YOU CONTROL ${home.name.toUpperCase()}` : 'LIVE ATTRACT MATCH — ANY KEY TAKES CONTROL', 965, 30, 11, match.userActive ? '#f2c230' : '#b9eee5', 'left', 900);
   text(ctx, 'ESC CLUBHOUSE · M SOUND', 965, 49, 10, '#719a8d', 'left', 800);
 }
@@ -231,6 +232,19 @@ function drawStatChips(ctx, match) {
   ctx.restore();
 }
 
+function drawTacticalDuel(ctx, match) {
+  const x = 1080;
+  const y = 166;
+  const w = 136;
+  const h = 62;
+  const tactic = TACTICS[match.teams.away.tacticIndex];
+  panel(ctx, x, y, w, h, 0.68);
+  text(ctx, 'RIVAL SHAPE', x + w / 2, y + 13, 8, '#8fc4b7', 'center', 900);
+  text(ctx, tactic.short, x + w / 2, y + 30, 16, tactic.color, 'center', 900);
+  text(ctx, counterHintFor(match.teams.away.tacticIndex), x + w / 2, y + 44, 7.4, '#f2c230', 'center', 900);
+  text(ctx, `${match.tacticalBattle?.awayShifts ?? 0} live reshapes`, x + w / 2, y + 56, 7.2, '#82ddd2', 'center', 800);
+}
+
 function drawMiniMap(ctx, match) {
   const x = 1080;
   const y = 82;
@@ -284,6 +298,7 @@ export function drawHud(ctx, match, compact = false) {
   if (!compact) {
     drawStatChips(ctx, match);
     drawMiniMap(ctx, match);
+    drawTacticalDuel(ctx, match);
     drawTicker(ctx, match);
     drawActionGrid(ctx, match);
     drawPlayerPanel(ctx, match);

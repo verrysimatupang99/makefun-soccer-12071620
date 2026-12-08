@@ -10,6 +10,7 @@ export function createSurgeState() {
     active: 0,
     cooldown: 0,
     activations: 0,
+    links: [],
     lastGain: '',
   };
 }
@@ -23,11 +24,16 @@ export function surgeIsActive(match, side) {
 }
 
 export function surgeSpeedMultiplier(match, side) {
-  return surgeIsActive(match, side) ? 1.12 : 1;
+  const state = surgeState(match, side);
+  if (!state) return 1;
+  const chainBonus = state.chainTimer > 0 ? Math.min(0.055, Math.max(0, state.chain - 1) * 0.013) : 0;
+  return (surgeIsActive(match, side) ? 1.12 : 1) + chainBonus;
 }
 
 export function surgeKickMultiplier(match, side) {
-  return surgeIsActive(match, side) ? 1.075 : 1;
+  const state = surgeState(match, side);
+  const chainBonus = state?.chainTimer > 0 && state.chain >= 3 ? 0.022 : 0;
+  return (surgeIsActive(match, side) ? 1.075 : 1) + chainBonus;
 }
 
 export function addSurgeMomentum(match, side, amount, reason, x = null, y = null, show = true) {
@@ -56,6 +62,7 @@ export function notePossessionSurge(match, player, completedPass, priorPass = nu
     if (broken) {
       broken.chain = 0;
       broken.chainTimer = 0;
+      broken.links = [];
     }
   }
 
@@ -66,6 +73,20 @@ export function notePossessionSurge(match, player, completedPass, priorPass = nu
   if (!state) return;
   state.chain += 1;
   state.chainTimer = 5.2;
+  if (player.team === 'home' && state.chain >= 4) awardFeat(match, 'chain-lightning');
+  state.links = [
+    ...(state.links ?? []),
+    {
+      x1: completedPass.x1 ?? passer.x,
+      y1: completedPass.y1 ?? passer.y,
+      x2: player.x,
+      y2: player.y,
+      type: completedPass.type,
+      chain: state.chain,
+      age: 0,
+      ttl: 5.2,
+    },
+  ].slice(-5);
   const base = completedPass.type === 'through' ? 14 : completedPass.type === 'cross' ? 12 : 9;
   const chainBonus = Math.min(6, Math.max(0, state.chain - 1) * 2);
   addSurgeMomentum(match, player.team, base + chainBonus, `${completedPass.type} chain x${state.chain}`, player.x, player.y, player.team === 'home');
@@ -104,6 +125,7 @@ export function tryActivateSurge(match, side = 'home') {
   state.meter = 24;
   state.chain = 0;
   state.chainTimer = 0;
+  state.links = [];
   state.activations += 1;
   if (side === 'home') {
     const counters = match.season?.progression?.counters;
@@ -142,5 +164,7 @@ export function updateSurge(match, dt) {
       state.chainTimer = Math.max(0, state.chainTimer - dt);
       if (state.chainTimer === 0) state.chain = 0;
     }
+    for (const link of state.links ?? []) link.age += dt;
+    state.links = (state.links ?? []).filter((link) => link.age < link.ttl);
   }
 }

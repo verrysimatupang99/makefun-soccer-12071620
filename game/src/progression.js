@@ -18,6 +18,10 @@ export const FEATS = Object.freeze([
   { id: 'shape-council', name: 'Shape Council', detail: 'Use all three tactical presets in one match.' },
   { id: 'sprint-torrent', name: 'Sprint Torrent', detail: 'Sprint for eight seconds across the season.' },
   { id: 'surge-caller', name: 'Surge Caller', detail: 'Spend a full monsoon surge at the right moment.' },
+  { id: 'chain-lightning', name: 'Chain Lightning', detail: 'Complete a four-pass monsoon chain.' },
+  { id: 'press-breaker', name: 'Press Breaker', detail: 'Complete a pass while the rival presses high.' },
+  { id: 'mud-wall', name: 'Mud Wall', detail: 'Block a shot with a community-pitch defender.' },
+  { id: 'wet-cushion', name: 'Wet Cushion', detail: 'Control three fast passes cleanly in the rain.' },
   { id: 'surge-goal', name: 'Floodlight Surge Goal', detail: 'Score while monsoon surge is active.' },
   { id: 'hydroplane-recovery', name: 'Hydroplane Recovery', detail: 'Regain the ball shortly after a hydroplane.' },
   { id: 'fresh-legs', name: 'Fresh Legs', detail: 'Bring on a rain reserve.' },
@@ -50,6 +54,8 @@ export function createSeasonProgression() {
       quickRestartPasses: 0,
       surgeActivations: 0,
       surgeGoals: 0,
+      cushionedReceptions: 0,
+      shotBlocks: 0,
     },
   };
 }
@@ -110,6 +116,7 @@ export function noteCompletedPass(match, receiver, pass) {
   if (receiver.team !== 'home' || !pass) return;
   const passes = bumpCounter(match, 'passesCompleted');
   if (passes >= 10) awardFeat(match, 'ten-passes');
+  if (match.teams?.away?.tacticIndex === 0) awardFeat(match, 'press-breaker');
   if (pass.type === 'through') {
     bumpCounter(match, 'throughCompleted');
     awardFeat(match, 'canal-thread');
@@ -155,6 +162,18 @@ export function noteSave(match, keeper) {
   if (keeper.team !== 'home') return;
   const count = bumpCounter(match, 'saves');
   if (count >= 2) awardFeat(match, 'gloves-rain');
+}
+
+export function noteShotBlock(match, defender) {
+  if (defender.team !== 'home') return;
+  bumpCounter(match, 'shotBlocks');
+  awardFeat(match, 'mud-wall');
+}
+
+export function noteCushionedReception(match, player) {
+  if (player.team !== 'home') return;
+  const count = bumpCounter(match, 'cushionedReceptions');
+  if (count >= 3) awardFeat(match, 'wet-cushion');
 }
 
 export function noteKeeperRush(match, side) {

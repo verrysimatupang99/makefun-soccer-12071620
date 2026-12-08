@@ -114,8 +114,14 @@ function arrangeResult(match) {
   match.resultFinalized = true;
   match.score.home = 3;
   match.score.away = 2;
-  match.stats.home = { shots: 9, passes: 41, passesCompleted: 31, interceptions: 5, tackles: 12, fouls: 4, saves: 3, yellow: 1, red: 0 };
-  match.stats.away = { shots: 7, passes: 34, passesCompleted: 23, interceptions: 4, tackles: 15, fouls: 6, saves: 5, yellow: 2, red: 1 };
+  match.stats.home = {
+    shots: 9, passes: 41, passesCompleted: 31, interceptions: 5, tackles: 12,
+    fouls: 4, saves: 3, blocks: 2, heavyTouches: 2, yellow: 1, red: 0,
+  };
+  match.stats.away = {
+    shots: 7, passes: 34, passesCompleted: 23, interceptions: 4, tackles: 15,
+    fouls: 6, saves: 5, blocks: 3, heavyTouches: 4, yellow: 2, red: 1,
+  };
   match.season.fixtureIndex = 5;
   applyFront(match, 5);
   match.season.complete = true;
@@ -248,7 +254,15 @@ function stageCoverAction(match) {
   match.surge.home.meter = 68;
   match.surge.home.chain = 4;
   match.surge.home.chainTimer = 4.6;
+  match.surge.home.links = [
+    { x1: midfielder.x, y1: midfielder.y, x2: secondMid.x, y2: secondMid.y, type: 'short', chain: 2, age: 0.4, ttl: 5.2 },
+    { x1: secondMid.x, y1: secondMid.y, x2: carrier.x, y2: carrier.y, type: 'short', chain: 3, age: 0.18, ttl: 5.2 },
+    { x1: carrier.x, y1: carrier.y, x2: support.x + 3.8, y2: support.y, type: 'through', chain: 4, age: 0.02, ttl: 5.2 },
+  ];
   match.surge.away.meter = 57;
+  match.tacticalBattle.awayShifts = 1;
+  match.teams.away.tacticIndex = 0;
+  match.teams.home.tacticIndex = 1;
   match.weather.base = 1.05;
   match.weather.intensity = 1.05;
   match.weather.lightning = 0.12;
