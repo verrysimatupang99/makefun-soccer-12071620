@@ -26,7 +26,7 @@ function labelPill(ctx, text, x, y, color, size = 10) {
 export { calculateShotWindow };
 
 function suppressMainReadouts(match) {
-  return match.renderLensActive && !match.renderInsideLens;
+  return (match.renderLensActive || (match.camera.attackDepth ?? 0) > 0.55) && !match.renderInsideLens;
 }
 
 function drawShotWindow(ctx, match) {

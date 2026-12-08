@@ -271,9 +271,10 @@ function stageCoverAction(match) {
     { x: 86.8, y: 39.5, rx: 4.4, ry: 1.15, depth: 1.08 },
     { x: 94.2, y: 31.2, rx: 3.8, ry: 1.0, depth: 0.92 },
   );
-  match.camera.zoom = 1;
-  match.camera.centerX = WORLD.width / 2;
-  match.camera.centerY = WORLD.height / 2;
+  match.camera.zoom = 2.02;
+  match.camera.centerX = 82.55;
+  match.camera.centerY = 37.3;
+  match.camera.attackDepth = 1;
   const homeMoves = match.teamMoves.home;
   const awayMoves = match.teamMoves.away;
   homeMoves.overlap = { runnerId: support.id, targetX: support.x + 5.2, targetY: support.y - 2.4, timer: 2.8, ttl: 3.3 };
@@ -303,9 +304,10 @@ function arrangeFreeKickScene(match) {
   match.score.home = 1;
   match.score.away = 1;
   match.shotCharge = 0.52;
-  match.camera.zoom = 1;
-  match.camera.centerX = WORLD.width / 2;
-  match.camera.centerY = WORLD.height / 2;
+  match.camera.zoom = 1.86;
+  match.camera.centerX = 79.4;
+  match.camera.centerY = 34.2;
+  match.camera.attackDepth = 1;
   match.surge.home.meter = 76;
   match.stats.home.setPieces = 2;
   match.stats.away.setPieces = 1;
@@ -357,9 +359,10 @@ export function applyShotScenario(match, shot) {
     match.phaseTime = 0.65;
     match.banner = { title: 'GOAL — COB', subtitle: 'The flooded net ripples gold', color: '#f2c230', age: 0.5, ttl: MATCH.goalPause };
     match.crowdPulse = 1.05;
-    match.camera.zoom = 1;
-    match.camera.centerX = WORLD.width / 2;
-    match.camera.centerY = WORLD.height / 2;
+    match.camera.zoom = 1.84;
+    match.camera.centerX = 82.7;
+    match.camera.centerY = 35.7;
+    match.camera.attackDepth = 1;
     const scorer = match.players.find((player) => player.team === 'home' && player.name === 'Fajar Nugraha')
       ?? match.players.find((player) => player.team === 'home' && player.role === 'FW');
     const homePlayers = match.teams.home.players.filter((player) => player.role !== 'GK');

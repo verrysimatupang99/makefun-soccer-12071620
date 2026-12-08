@@ -26,6 +26,10 @@ function playerById(match, id) {
   return match.players.find((player) => player.id === id && player.active && !player.redCard) ?? null;
 }
 
+function suppressDenseFinalThirdLabels(match) {
+  return (match.camera.attackDepth ?? 0) > 0.55 && !match.renderInsideLens;
+}
+
 function drawOverlapCue(ctx, match, side, state) {
   const overlap = state.overlap;
   if (!overlap) return;
@@ -71,7 +75,7 @@ function drawPressureTrapCue(ctx, match, side, state) {
     const p = worldToScreen(hunter.x, hunter.y, 0.08);
     drawArrow(ctx, p.x, p.y, ball.x, ball.y, `rgba(${color},0.42)`, 2.3);
   }
-  if (!(match.renderLensActive && !match.renderInsideLens)) {
+  if (!(match.renderLensActive && !match.renderInsideLens) && !suppressDenseFinalThirdLabels(match)) {
     cueLabel(ctx, `TRAP ${state.pressureTrapTimer.toFixed(1)}s`, ball.x, ball.y - 34, '#ffdf68');
   }
   ctx.restore();
@@ -149,7 +153,7 @@ function drawFeintCues(ctx, match) {
         ctx.ellipse(p.x + backX * i * 7, p.y + backY * i * 5, 11 - i, 16 - i * 2, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
-      if (!(match.renderLensActive && !match.renderInsideLens)) cueLabel(ctx, 'STEP OVER', p.x, p.y - 43, '#f6d56a');
+      if (!(match.renderLensActive && !match.renderInsideLens) && !suppressDenseFinalThirdLabels(match)) cueLabel(ctx, 'STEP OVER', p.x, p.y - 43, '#f6d56a');
     }
     if ((player.feintedTimer ?? 0) > 0) {
       ctx.strokeStyle = `rgba(255,156,88,${0.34 + player.feintedTimer * 0.28})`;

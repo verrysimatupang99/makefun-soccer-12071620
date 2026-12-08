@@ -25,7 +25,7 @@ function lensText(ctx, value, x, y, size, color, align = 'left', weight = 900) {
 }
 
 export function attackLensState(match) {
-  if (match.phase === 'fulltime' || match.camera.zoom > 1.58) return { active: false };
+  if (match.phase === 'fulltime' || match.camera.zoom > 1.02) return { active: false };
   const ball = match.ball;
   const owner = ballOwner(match);
   const direction = owner ? teamOf(match, owner.team).attackDirection : ball.x >= WORLD.width / 2 ? 1 : -1;

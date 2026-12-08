@@ -1,4 +1,10 @@
+import { WORLD } from '../config.js';
 import { pitchFrame, worldScaleX, worldScaleY, worldToScreen } from './projection.js';
+
+function hash01(index, salt) {
+  const x = Math.sin(index * 91.17 + salt * 271.91) * 43758.5453;
+  return x - Math.floor(x);
+}
 
 export function drawTurf(ctx, match) {
   const frame = pitchFrame();
@@ -16,18 +22,23 @@ export function drawTurf(ctx, match) {
   ctx.fillRect(frame.x, frame.y, frame.w, frame.h);
 
   for (let i = 0; i < 12; i++) {
+    const stripeWidth = WORLD.width / 12;
+    const x1 = worldToScreen(i * stripeWidth, 0).x;
+    const x2 = worldToScreen((i + 1) * stripeWidth, 0).x;
     ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.055)';
-    ctx.fillRect(frame.x + (frame.w / 12) * i, frame.y, frame.w / 12, frame.h);
+    ctx.fillRect(x1, frame.y, x2 - x1, frame.h);
   }
 
   ctx.fillStyle = 'rgba(78,54,31,0.22)';
-  for (let i = 0; i < 28; i++) {
-    const x = frame.x + ((i * 173) % frame.w);
-    const y = frame.y + ((i * 97) % frame.h);
-    const w = 35 + ((i * 29) % 75);
-    const h = 8 + ((i * 11) % 20);
+  for (let i = 0; i < 34; i++) {
+    const wx = 3 + hash01(i, 1) * (WORLD.width - 6);
+    const wy = 3 + hash01(i, 2) * (WORLD.height - 6);
+    const p = worldToScreen(wx, wy);
+    const rx = worldScaleX(1.6 + hash01(i, 3) * 4.6);
+    const ry = worldScaleY(0.42 + hash01(i, 4) * 1.15);
+    if (p.x + rx < frame.x || p.x - rx > frame.x + frame.w || p.y + ry < frame.y || p.y - ry > frame.y + frame.h) continue;
     ctx.beginPath();
-    ctx.ellipse(x, y, w, h, ((i * 13) % 10) / 10, 0, Math.PI * 2);
+    ctx.ellipse(p.x, p.y, rx, ry, (hash01(i, 5) - 0.5) * 0.7, 0, Math.PI * 2);
     ctx.fill();
   }
 

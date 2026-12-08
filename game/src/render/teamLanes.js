@@ -101,7 +101,7 @@ export function drawSurgeChains(ctx, match) {
       if (side === 'home') latestHomeLink = { a, b, link, alpha };
     }
   }
-  if (latestHomeLink && latestHomeLink.link.chain >= 2 && !(match.renderLensActive && !match.renderInsideLens)) {
+  if (latestHomeLink && latestHomeLink.link.chain >= 2 && !(match.renderLensActive && !match.renderInsideLens) && (match.camera.attackDepth ?? 0) <= 0.55) {
     const { a, b, link } = latestHomeLink;
     const x = (a.x + b.x) / 2;
     const y = (a.y + b.y) / 2 - 15;

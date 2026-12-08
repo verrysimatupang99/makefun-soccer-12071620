@@ -4,7 +4,7 @@ import { cameraState, worldToScreen } from './projection.js';
 export function drawBall(ctx, match) {
   const ball = match.ball;
   const zoom = cameraState().zoom;
-  const zoomBoost = 0.82 + zoom * 0.18;
+  const zoomBoost = 0.88 + zoom * 0.22;
   ctx.save();
   ctx.lineCap = 'round';
   for (let i = 1; i < ball.trail.length; i++) {
@@ -37,7 +37,7 @@ export function drawBall(ctx, match) {
   ctx.ellipse(ground.x + 3, ground.y + 4, (6 + ball.z * 1.2) * zoomBoost, (3 + ball.z * 0.3) * zoomBoost, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const radius = (6.6 + ball.z * 0.34) * zoomBoost;
+  const radius = (8.0 + ball.z * 0.42) * zoomBoost;
   const halo = ctx.createRadialGradient(p.x, p.y, radius * 0.4, p.x, p.y, radius * 2.6);
   halo.addColorStop(0, 'rgba(240,255,246,0.34)');
   halo.addColorStop(0.55, 'rgba(240,255,246,0.1)');

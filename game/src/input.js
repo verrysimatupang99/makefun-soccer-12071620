@@ -22,12 +22,14 @@ export class InputController {
       rightReleased: false,
     };
     this.anyActivity = false;
+    this.trustedActivity = false;
 
     window.addEventListener('keydown', (event) => {
       if (GAME_KEYS.has(event.code)) event.preventDefault();
       if (!this.keys.has(event.code)) this.pressed.add(event.code);
       this.keys.add(event.code);
       this.anyActivity = true;
+      if (event.isTrusted) this.trustedActivity = true;
     });
     window.addEventListener('keyup', (event) => {
       if (GAME_KEYS.has(event.code)) event.preventDefault();
@@ -51,6 +53,7 @@ export class InputController {
         this.mouse.clicked = true;
       }
       this.anyActivity = true;
+      if (event.isTrusted) this.trustedActivity = true;
       canvas.focus();
       event.preventDefault();
     });

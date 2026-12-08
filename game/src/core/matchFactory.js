@@ -221,7 +221,8 @@ export function arrangeAttractAttack(match) {
   );
   match.weather.base = 1.35;
   match.weather.intensity = 1.35;
-  match.camera.zoom = 1.82;
-  match.camera.centerX = 84;
-  match.camera.centerY = 35;
+  match.camera.zoom = 2.02;
+  match.camera.centerX = 82.55;
+  match.camera.centerY = 36.4;
+  match.camera.attackDepth = 1;
 }

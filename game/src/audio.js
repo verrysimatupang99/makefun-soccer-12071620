@@ -22,7 +22,6 @@ export class Soundboard {
 
   play(name, intensity = 1) {
     if (!this.enabled) return;
-    this.unlock();
     if (!this.context || this.context.state !== 'running') return;
     const now = performance.now();
     if ((this.lastPlay.get(name) ?? 0) + 90 > now) return;

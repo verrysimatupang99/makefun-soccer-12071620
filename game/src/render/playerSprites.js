@@ -16,6 +16,7 @@ function keeperClubFor(player, club) {
       secondary: club.colors.primary,
       trim: '#07120e',
       socks: '#101918',
+      number: '#07120e',
     },
   };
 }
@@ -187,6 +188,8 @@ function drawUprightFigure(ctx, match, player, club, r) {
   const hipY = -r * 0.82 - bob;
   const torsoY = -r * 1.55 - bob;
   const headY = -r * 2.52 - bob;
+  const forwardLean = clamp(player.vx / 9, -1, 1) * 0.12;
+  if (Math.abs(forwardLean) > 0.01) ctx.transform(1, 0, -forwardLean, 1, 0, 0);
 
   ctx.lineCap = 'round';
   for (const side of [-1, 1]) {
@@ -208,6 +211,23 @@ function drawUprightFigure(ctx, match, player, club, r) {
     ctx.fill();
   }
 
+  ctx.save();
+  ctx.fillStyle = club.colors.secondary;
+  ctx.strokeStyle = club.colors.trim;
+  ctx.lineWidth = Math.max(1, r * 0.055);
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.43, hipY - r * 0.04);
+  ctx.lineTo(r * 0.43, hipY - r * 0.04);
+  ctx.lineTo(r * 0.34, hipY + r * 0.36);
+  ctx.lineTo(r * 0.08, hipY + r * 0.32);
+  ctx.lineTo(0, hipY + r * 0.12);
+  ctx.lineTo(-r * 0.08, hipY + r * 0.32);
+  ctx.lineTo(-r * 0.34, hipY + r * 0.36);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
   for (const side of [-1, 1]) {
     const swing = -stride * side;
     const shoulderX = perpX * side * r * 0.54;
@@ -228,10 +248,10 @@ function drawUprightFigure(ctx, match, player, club, r) {
 
   ctx.save();
   ctx.translate(forwardX * r * 0.05 * run, torsoY);
-  ctx.rotate(forwardX * run * 0.07);
+  ctx.rotate(clamp(forwardX * run * 0.08 + player.vy * 0.004, -0.13, 0.13));
   fillKitTorso(ctx, club, r * 1.18, r * 1.38);
-  ctx.fillStyle = club.pattern === 'halves' || club.pattern === 'hoops' ? '#07120e' : club.colors.trim;
-  ctx.font = `900 ${Math.max(8, r * 0.48)}px Trebuchet MS, sans-serif`;
+  ctx.fillStyle = club.colors.number ?? '#07120e';
+  ctx.font = `900 ${Math.max(9, r * 0.52)}px Trebuchet MS, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(String(player.number), 0, r * 0.02);
@@ -257,7 +277,7 @@ export function drawPlayerFigure(ctx, match, player) {
   const club = keeperClubFor(player, teamOf(match, player.team).club);
   const p = worldToScreen(player.x, player.y);
   const cameraScale = worldScaleX(player.radius);
-  const r = cameraScale * 1.22;
+  const r = cameraScale * 1.3;
   const angle = Math.atan2(player.dirY, player.dirX);
   drawShadowAndSpray(ctx, match, player, p, r);
   drawGroundRing(ctx, match, player, p, r);

@@ -159,9 +159,9 @@ export function drawFulltime(ctx, match) {
   drawComparisonRow(ctx, 'PASS %', Math.round((match.stats.home.passesCompleted / Math.max(1, match.stats.home.passes)) * 100), Math.round((match.stats.away.passesCompleted / Math.max(1, match.stats.away.passes)) * 100), 222, 331);
   drawComparisonRow(ctx, 'LANES WON', match.stats.home.interceptions + match.stats.home.tackles, match.stats.away.interceptions + match.stats.away.tackles, 222, 356);
   drawComparisonRow(ctx, 'FOULS', match.stats.home.fouls, match.stats.away.fouls, 222, 381);
-  drawComparisonRow(ctx, 'SAVE/BLK', `${match.stats.home.saves}/${match.stats.home.blocks ?? 0}`, `${match.stats.away.saves}/${match.stats.away.blocks ?? 0}`, 222, 406);
-  drawComparisonRow(ctx, 'SET PIECES', `${match.stats.home.setPieces ?? 0}/${match.stats.home.penalties ?? 0} PEN`, `${match.stats.away.setPieces ?? 0}/${match.stats.away.penalties ?? 0} PEN`, 222, 424);
-  text(ctx, 'home gold · away cyan · blocks, dead balls and wet first touches counted', 222, 436, 8.4, '#688f81', 'left', 800);
+  drawComparisonRow(ctx, 'CARDS Y/R', `${match.stats.home.yellow ?? 0}/${match.stats.home.red ?? 0}`, `${match.stats.away.yellow ?? 0}/${match.stats.away.red ?? 0}`, 222, 402);
+  drawComparisonRow(ctx, 'SAVE/BLK', `${match.stats.home.saves}/${match.stats.home.blocks ?? 0}`, `${match.stats.away.saves}/${match.stats.away.blocks ?? 0}`, 222, 420);
+  text(ctx, `set pieces ${match.stats.home.setPieces ?? 0}-${match.stats.away.setPieces ?? 0} · penalties ${match.stats.home.penalties ?? 0}-${match.stats.away.penalties ?? 0} · home gold / away cyan`, 222, 438, 8.4, '#688f81', 'left', 800);
 
   panel(ctx, 198, 440, 390, 122, 0.66);
   text(ctx, `SEASON FEATS ${featCount(match.season)}/${FEATS.length}`, 222, 466, 12, '#f2c230', 'left', 900);

@@ -65,6 +65,7 @@ export function exposeDebug(match) {
     owner: ballOwner(match)?.name ?? 'free',
     selected: selected ? { name: selected.name, x: selected.x, y: selected.y, stamina: selected.stamina } : null,
     ball: { x: match.ball.x, y: match.ball.y, z: match.ball.z },
+    camera: { zoom: Number(match.camera.zoom.toFixed(2)), centerX: Number(match.camera.centerX.toFixed(1)), centerY: Number(match.camera.centerY.toFixed(1)), attackDepth: Number((match.camera.attackDepth ?? 0).toFixed(2)) },
     surge: { meter: Math.round(match.surge.home.meter), active: Number(match.surge.home.active.toFixed(2)), chain: match.surge.home.chain },
     stats: { ...match.stats.home },
   };

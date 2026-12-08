@@ -1,6 +1,8 @@
 import { ACTION_LIST, CLUBS, MATCH, SEASON_FIXTURES, TACTICS, UI_COPY, WORLD } from '../config.js';
-import { clamp, formatClock, pulse } from '../math.js';
-import { ballOwner, selectedPlayer } from '../actions.js';
+import { clamp, formatClock, orientedX, pulse } from '../math.js';
+import { ballOwner, selectedPlayer, teamOf } from '../actions.js';
+import { activePlayers } from '../teams.js';
+import { calculateShotWindow } from '../quality.js';
 import { FEATS, featCount } from '../progression.js';
 import { traitLabels } from '../traits.js';
 import { surgeIsActive } from '../surge.js';
@@ -238,6 +240,44 @@ function drawBanner(ctx, match) {
   ctx.restore();
 }
 
+function drawDecisionStrip(ctx, match) {
+  if (match.phase !== 'live' && match.phase !== 'goal') return;
+  const owner = ballOwner(match);
+  if (!owner) return;
+  const attacking = teamOf(match, owner.team);
+  const attackU = orientedX(owner.x, attacking.attackDirection, WORLD.width);
+  if (attackU < 0.54 && match.shotCharge < 0.08 && !match.setPiece && match.phase !== 'goal') return;
+
+  const defendingSide = owner.team === 'home' ? 'away' : 'home';
+  const defenders = activePlayers(teamOf(match, defendingSide))
+    .filter((player) => player.role !== 'GK')
+    .sort((a, b) => Math.hypot(a.x - owner.x, a.y - owner.y) - Math.hypot(b.x - owner.x, b.y - owner.y));
+  const nearest = defenders[0] ? Math.hypot(defenders[0].x - owner.x, defenders[0].y - owner.y) : 99;
+  const shot = calculateShotWindow(match, owner);
+  const lanePercent = match.passLane?.quality?.percent ?? null;
+  const keeperState = (teamOf(match, defendingSide).keeperRushTimer ?? 0) > 0 ? 'GK RUSH' : 'GK SET';
+
+  const x = 424;
+  const y = 82;
+  const w = 432;
+  const h = 42;
+  ctx.save();
+  panel(ctx, x, y, w, h, 0.74);
+  text(ctx, owner.team === 'home' ? 'FINAL-THIRD DECISION' : 'DEFENSIVE DECISION', x + 12, y + 13, 8.5, '#82ddd2', 'left', 900);
+  if (owner.team === 'home') {
+    text(ctx, `SHOT ${shot.percent}%`, x + 12, y + 32, 13, shot.percent >= 55 ? '#f2c230' : '#ff9c58', 'left', 900);
+    text(ctx, `LANE ${lanePercent === null ? '—' : `${lanePercent}%`}`, x + 122, y + 32, 13, lanePercent >= 60 ? '#f6d56a' : '#a8eee4', 'left', 900);
+    text(ctx, `PRESS ${nearest.toFixed(1)}m`, x + 232, y + 32, 13, nearest < 3 ? '#ff8d64' : '#f2c230', 'left', 900);
+    text(ctx, keeperState, x + 344, y + 32, 13, keeperState === 'GK RUSH' ? '#ffdf68' : '#b7e7ff', 'left', 900);
+  } else {
+    text(ctx, `CLOSE ${nearest.toFixed(1)}m`, x + 12, y + 32, 13, nearest < 3 ? '#ff8d64' : '#f2c230', 'left', 900);
+    text(ctx, 'L SLIDE', x + 142, y + 32, 13, '#d7fff1', 'left', 900);
+    text(ctx, 'Q SWITCH', x + 232, y + 32, 13, '#82ddd2', 'left', 900);
+    text(ctx, '6 TRAP', x + 344, y + 32, 13, '#f6d56a', 'left', 900);
+  }
+  ctx.restore();
+}
+
 function drawStatChips(ctx, match) {
   const x = 78;
   const y = 82;
@@ -321,6 +361,7 @@ export function drawHud(ctx, match, compact = false) {
   drawScoreboard(ctx, match);
   if (!compact) {
     drawStatChips(ctx, match);
+    drawDecisionStrip(ctx, match);
     drawMiniMap(ctx, match);
     drawTacticalDuel(ctx, match);
     drawTicker(ctx, match);

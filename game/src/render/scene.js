@@ -15,7 +15,7 @@ export function renderGame(ctx, match, ui) {
   if (match.shake > 0) {
     ctx.translate(Math.sin(match.time * 91) * match.shake * 5, Math.cos(match.time * 77) * match.shake * 3);
   }
-  setMatchCamera(match.camera.centerX, match.camera.centerY, match.camera.zoom);
+  setMatchCamera(match.camera.centerX, match.camera.centerY, match.camera.zoom, 6.2);
   drawPitch(ctx, match);
   drawWeather(ctx, match, false);
   drawEntities(ctx, match);
