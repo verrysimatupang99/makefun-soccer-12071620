@@ -2,7 +2,7 @@ import { TACTICS, WORLD } from '../config.js';
 import { absoluteX, clamp, orientedX, pulse } from '../math.js';
 import { ballOwner, teamOf } from '../actions.js';
 import { activePlayers } from '../teams.js';
-import { pitchFrame, worldScaleX, worldScaleY, worldToScreen } from './projection.js';
+import { cameraState, pitchFrame, worldScaleX, worldScaleY, worldToScreen } from './projection.js';
 import { drawMatchAnalysisBehind, drawMatchAnalysisFront } from './analysis.js';
 import { drawPlayerFigure } from './playerSprites.js';
 import { drawReplayEvidence } from './replay.js';
@@ -48,21 +48,24 @@ function drawPassLane(ctx, match) {
       ctx.stroke();
     }
   }
-  const midX = (a.x + b.x) / 2;
-  const midY = (a.y + b.y) / 2;
-  ctx.font = '800 11px Trebuchet MS, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(5,18,14,0.78)';
-  const baseLabel = lane.type === 'through' ? 'THROUGH LANE' : lane.type === 'cross' ? 'CROSS' : 'PASS LANE';
-  const label = lane.quality ? `${baseLabel} ${lane.quality.percent}%` : baseLabel;
-  const width = ctx.measureText(label).width + 14;
-  ctx.fillRect(midX - width / 2, midY - 18, width, 17);
-  ctx.fillStyle = lane.type === 'through' ? '#f6d56a' : '#a8eee4';
-  ctx.fillText(label, midX, midY - 5);
+  if (!(match.renderLensActive && !match.renderInsideLens)) {
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2;
+    ctx.font = '800 11px Trebuchet MS, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(5,18,14,0.78)';
+    const baseLabel = lane.type === 'through' ? 'THROUGH LANE' : lane.type === 'cross' ? 'CROSS' : 'PASS LANE';
+    const label = lane.quality ? `${baseLabel} ${lane.quality.percent}%` : baseLabel;
+    const width = ctx.measureText(label).width + 14;
+    ctx.fillRect(midX - width / 2, midY - 18, width, 17);
+    ctx.fillStyle = lane.type === 'through' ? '#f6d56a' : '#a8eee4';
+    ctx.fillText(label, midX, midY - 5);
+  }
   ctx.restore();
 }
 
 function drawOffsideLightLine(ctx, match) {
+  if (match.renderInsideLens) return;
   const owner = ballOwner(match);
   const attackingSide = owner?.team ?? match.ball.lastTouchTeam ?? 'home';
   const attackingTeam = teamOf(match, attackingSide);
@@ -172,15 +175,30 @@ function drawPlayer(ctx, match, player) {
 
 function drawBall(ctx, match) {
   const ball = match.ball;
+  const zoom = cameraState().zoom;
+  const zoomBoost = 0.82 + zoom * 0.18;
   ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 1; i < ball.trail.length; i++) {
+    const previous = worldToScreen(ball.trail[i - 1].x, ball.trail[i - 1].y, ball.trail[i - 1].z);
+    const point = worldToScreen(ball.trail[i].x, ball.trail[i].y, ball.trail[i].z);
+    const alpha = clamp((i / ball.trail.length) * 0.24 - ball.trail[i].age * 0.04, 0, 0.24);
+    if (alpha <= 0) continue;
+    ctx.strokeStyle = `rgba(164,226,211,${alpha})`;
+    ctx.lineWidth = (1.2 + i * 0.22) * zoomBoost;
+    ctx.beginPath();
+    ctx.moveTo(previous.x, previous.y);
+    ctx.lineTo(point.x, point.y);
+    ctx.stroke();
+  }
   for (let i = 0; i < ball.trail.length; i++) {
     const point = ball.trail[i];
     const p = worldToScreen(point.x, point.y, point.z);
-    const alpha = clamp((i / ball.trail.length) * 0.25 - point.age * 0.05, 0, 0.22);
+    const alpha = clamp((i / ball.trail.length) * 0.3 - point.age * 0.05, 0, 0.3);
     if (alpha <= 0) continue;
     ctx.fillStyle = `rgba(220,255,244,${alpha})`;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 3 + i * 0.18, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, (2.7 + i * 0.2) * zoomBoost, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -188,10 +206,10 @@ function drawBall(ctx, match) {
   const p = worldToScreen(ball.x, ball.y, ball.z);
   ctx.fillStyle = 'rgba(0,0,0,0.34)';
   ctx.beginPath();
-  ctx.ellipse(ground.x + 3, ground.y + 4, 6 + ball.z * 1.2, 3 + ball.z * 0.3, 0, 0, Math.PI * 2);
+  ctx.ellipse(ground.x + 3, ground.y + 4, (6 + ball.z * 1.2) * zoomBoost, (3 + ball.z * 0.3) * zoomBoost, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const radius = 5.9 + ball.z * 0.34;
+  const radius = (5.9 + ball.z * 0.34) * zoomBoost;
   const gradient = ctx.createRadialGradient(p.x - 2, p.y - 2, 0, p.x, p.y, radius);
   gradient.addColorStop(0, '#ffffff');
   gradient.addColorStop(0.55, '#e8ead8');
@@ -299,7 +317,7 @@ function drawPressureCues(ctx, match) {
     drawArrow(ctx, a.x, a.y, endX, endY, color, 2.2);
   }
   ctx.setLineDash([]);
-  if (defenders.length && tactic.pressing > 1) {
+  if (defenders.length && tactic.pressing > 1 && !(match.renderLensActive && !match.renderInsideLens)) {
     const p = worldToScreen(defenders[0].x, defenders[0].y);
     ctx.fillStyle = 'rgba(233,103,65,0.94)';
     ctx.font = '900 9px Trebuchet MS, sans-serif';

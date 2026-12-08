@@ -6,6 +6,20 @@ function skinTone(player) {
   return ['#8b5a36', '#9f653a', '#74462d', '#ad7146'][(player.clubIndex + player.number) % 4];
 }
 
+function keeperClubFor(player, club) {
+  if (player.role !== 'GK') return club;
+  return {
+    ...club,
+    pattern: 'keeper',
+    colors: {
+      primary: player.team === 'home' ? '#31b8c6' : '#e8df91',
+      secondary: club.colors.primary,
+      trim: '#07120e',
+      socks: '#101918',
+    },
+  };
+}
+
 function roundedTorsoPath(ctx, width, height) {
   const w = width;
   const h = height;
@@ -45,6 +59,9 @@ function fillKitTorso(ctx, club, width, height) {
     ctx.fillRect(0, -height * 0.62, width * 0.58, height * 1.24);
     ctx.fillStyle = trim;
     ctx.fillRect(-width * 0.045, -height * 0.62, width * 0.09, height * 1.24);
+  } else if (club.pattern === 'keeper') {
+    ctx.fillRect(-width * 0.58, -height * 0.18, width * 1.16, height * 0.18);
+    ctx.fillRect(-width * 0.58, height * 0.2, width * 1.16, height * 0.08);
   }
   ctx.restore();
 
@@ -237,7 +254,7 @@ function drawUprightFigure(ctx, match, player, club, r) {
 }
 
 export function drawPlayerFigure(ctx, match, player) {
-  const club = teamOf(match, player.team).club;
+  const club = keeperClubFor(player, teamOf(match, player.team).club);
   const p = worldToScreen(player.x, player.y);
   const cameraScale = worldScaleX(player.radius);
   const r = cameraScale * 1.22;

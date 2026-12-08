@@ -24,6 +24,10 @@ function labelPill(ctx, text, x, y, color, size = 10) {
 
 export { calculateShotWindow };
 
+function suppressMainReadouts(match) {
+  return match.renderLensActive && !match.renderInsideLens;
+}
+
 function drawShotWindow(ctx, match) {
   const owner = ballOwner(match);
   const selected = selectedPlayer(match);
@@ -50,10 +54,12 @@ function drawShotWindow(ctx, match) {
   ctx.fill();
   ctx.stroke();
 
-  const labelT = 0.68;
-  const labelX = origin.x + (top.x - origin.x) * labelT;
-  const labelY = origin.y + ((top.y + bottom.y) / 2 - origin.y) * labelT - 17;
-  labelPill(ctx, `SHOT ${windowInfo.percent}% · K/RMB CHARGE`, labelX, labelY, quality > 0.34 ? '#f2c230' : '#ff9c58', 9);
+  if (!suppressMainReadouts(match) && !match.renderInsideLens) {
+    const labelT = 0.68;
+    const labelX = origin.x + (top.x - origin.x) * labelT;
+    const labelY = origin.y + ((top.y + bottom.y) / 2 - origin.y) * labelT - 17;
+    labelPill(ctx, `SHOT ${windowInfo.percent}% · K/RMB CHARGE`, labelX, labelY, quality > 0.34 ? '#f2c230' : '#ff9c58', 9);
+  }
   ctx.restore();
 }
 
@@ -85,6 +91,7 @@ function drawAimCue(ctx, match) {
 }
 
 function drawTraitChips(ctx, match) {
+  if (suppressMainReadouts(match) || match.renderInsideLens) return;
   const selected = selectedPlayer(match);
   if (!selected) return;
   const names = traitLabels(selected).slice(0, 2);
@@ -99,6 +106,7 @@ function drawTraitChips(ctx, match) {
 }
 
 function drawPressureReadout(ctx, match) {
+  if (suppressMainReadouts(match) || match.renderInsideLens) return;
   const owner = ballOwner(match);
   if (!owner) return;
   const defendingSide = owner.team === 'home' ? 'away' : 'home';

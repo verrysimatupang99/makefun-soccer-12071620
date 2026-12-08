@@ -263,8 +263,7 @@ function drawGoals(ctx) {
   }
 }
 
-export function drawPitch(ctx, match) {
-  drawCommunityFrame(ctx, match.time);
+export function drawPitchSurface(ctx, match) {
   drawTurf(ctx, match);
   drawMarkings(ctx);
   drawGoals(ctx);
@@ -273,4 +272,9 @@ export function drawPitch(ctx, match) {
   ctx.strokeStyle = 'rgba(4,9,7,0.65)';
   ctx.lineWidth = 4;
   ctx.strokeRect(frame.x, frame.y, frame.w, frame.h);
+}
+
+export function drawPitch(ctx, match) {
+  drawCommunityFrame(ctx, match.time);
+  drawPitchSurface(ctx, match);
 }

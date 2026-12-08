@@ -19,13 +19,13 @@ Open `game/index.html` in a browser. No build step, install step, or network-loa
 
 ## Systems in the season
 
-The simulation includes seven starters and three rain reserves per club, trait-modified speed/passing/shooting/tackling/keeping, stamina drain and recovery, sprint cost, automatic substitutions, wet-ball skid and inertia, puddle hydroplaning, tactical team shapes, goalkeeper positioning and distribution, fouls, yellow/red cards, offside-light lanes, a hydration break, immediate restarts after goals, broadcast zoom with a full-pitch minimap, six weather fronts that alter wind/skidding/slipping/stamina/lightning, season-long feat progression, and a complete four-club league table.
+The simulation includes seven starters and three rain reserves per club, trait-modified speed/passing/shooting/tackling/keeping, stamina drain and recovery, sprint cost, automatic substitutions, wet-ball skid and inertia, puddle hydroplaning, tactical team shapes, goalkeeper positioning and distribution, fouls, yellow/red cards, offside-light lanes, throw-ins, corners with a marked near-post lane, goal kicks, a hydration break, immediate restarts after goals, broadcast zoom with a full-pitch minimap, six weather fronts that alter wind/skidding/slipping/stamina/lightning, season-long feat progression, and a complete four-club league table.
 
-The readable-match layer is deliberate: live passing-lane percentages, shot-window percentages, foul-risk warnings, interception/completion verdicts, a chained monsoon surge meter, goal replay evidence lines, quantified match statistics, persistent season feats, and outcome screens that show exactly why the last move succeeded or failed.
+The readable-match layer is deliberate: live passing-lane percentages, shot-window percentages, foul-risk warnings, interception/completion verdicts, a chained monsoon surge meter, a magnified floodlight lens over final-third decisions, goal replay evidence lines, quantified match statistics, persistent season feats, and outcome screens that show exactly why the last move succeeded or failed.
 
 ## Entry layout
 
 - `game/` — self-contained static browser game.
-- `screenshots/` — four verified 1280×800 JPEG captures of attacking play, club/tactics selection, midfield play, and the full-time season screen.
+- `screenshots/` — four verified 1280×800 JPEG captures of attacking play, club/tactics selection, a goal replay, and the full-time season screen.
 - `main.ts` — Node 22 packaging entrypoint. It copies the game and screenshots into `MAKEFUN_OUTPUT_DIR` and writes `dossier.json` with the vendored make.fun dossier builder.
 - `serve.ts` — optional local static-server convenience for development; it is not required by the deliverable.

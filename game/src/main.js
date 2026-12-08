@@ -1,9 +1,9 @@
+import { renderGame } from './render/scene.js';
+import { hitTestClubhouse } from './render/screens.js';
 import { InputController } from './input.js';
 import { Soundboard } from './audio.js';
+import './ai.js';
 import { arrangeAttractAttack, createMatch, createNextFixture, createSeason, exposeDebug, updateMatch } from './simulation.js';
-import { applyShotScenario } from './shots.js';
-import { hitTestClubhouse } from './render/screens.js';
-import { renderGame } from './render/scene.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -35,6 +35,7 @@ arrangeAttractAttack(match);
 
 const shotMode = params.get('shot');
 if (shotMode) {
+  const { applyShotScenario } = await import('./shots.js');
   const shotUi = applyShotScenario(match, shotMode);
   ui.clubhouseOpen = shotUi.clubhouseOpen;
   ui.selectedTacticIndex = match.teams.home.tacticIndex;

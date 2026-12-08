@@ -87,7 +87,7 @@ export function drawClubhouse(ctx, match, ui) {
     text(ctx, `${role} · ${traits}`, x, y + 11, 7.2, '#e8df91', 'left', 900);
   });
   text(ctx, `Bench: ${chosen.bench.map(([name, number]) => `${number} ${name.split(' ')[0]}`).join(' · ')}`, 140, 676, 8.7, '#9fc8ba', 'left', 800);
-  text(ctx, 'SYSTEMS: stamina drain · auto substitution · keeper dives · offside-light · cards · wet skid · trait modifiers', 140, 690, 8.2, '#f2c230', 'left', 900);
+  text(ctx, 'SYSTEMS: stamina · auto subs · keeper dives · offside-light · cards · corners/throw-ins · wet skid · traits', 140, 690, 8.2, '#f2c230', 'left', 900);
 
   panel(ctx, 680, 522, 470, 88, 0.64);
   text(ctx, '6-FIXTURE STORM SLATE', 700, 545, 12, '#82ddd2', 'left', 900);

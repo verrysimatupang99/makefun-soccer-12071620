@@ -171,23 +171,23 @@ function stageCoverAction(match) {
   const secondMid = home.find((player) => player.role === 'MF' && player.id !== midfielder?.id) ?? home[4];
   if (!carrier) return;
 
-  resetActor(match, carrier, 82.2, 37.8, 1, -0.18, 58);
+  resetActor(match, carrier, 86.4, 38.1, 1, -0.18, 58);
   carrier.vx = 7.1;
   carrier.vy = -1.4;
-  resetActor(match, support, 88.5, 24.6, 1, 0.18, 72);
+  resetActor(match, support, 91.8, 29.7, 1, 0.18, 72);
   support.vx = 5.4;
   support.vy = 0.8;
-  resetActor(match, midfielder, 75.5, 44.5, 1, -0.1, 66);
-  resetActor(match, secondMid, 72.5, 28.5, 1, 0.1, 78);
+  resetActor(match, midfielder, 74.5, 45.2, 1, -0.1, 66);
+  resetActor(match, secondMid, 72.5, 29.2, 1, 0.1, 78);
 
   const defenders = away.filter((player) => player.role !== 'GK');
   const coverSpots = [
-    [86.4, 35.2, -0.82, 0.5, 71],
-    [84.8, 43.4, 0.18, -0.92, 76],
-    [78.7, 31.4, 0.95, 0.28, 69],
-    [91.5, 44.8, -0.5, -0.55, 82],
-    [75.6, 53.5, 1, -0.2, 81],
-    [93.4, 27.8, -0.7, 0.25, 84],
+    [89.2, 35.4, -0.82, 0.5, 71],
+    [88.1, 42.7, 0.18, -0.92, 76],
+    [83.8, 32.4, 0.95, 0.28, 69],
+    [93.6, 43.5, -0.5, -0.55, 82],
+    [77.2, 52.6, 1, -0.2, 81],
+    [95.1, 30.8, -0.7, 0.25, 84],
   ];
   defenders.forEach((player, index) => {
     const spot = coverSpots[index] ?? coverSpots[coverSpots.length - 1];
@@ -208,9 +208,9 @@ function stageCoverAction(match) {
 
   const keeper = goalkeeper(match.teams.away);
   if (keeper) {
-    resetActor(match, keeper, 99.8, 34.6, -1, 0.08, 88);
-    keeper.diveTimer = 0.48;
-    keeper.diveDirection = -1;
+    resetActor(match, keeper, 99.7, 34.7, -1, 0.08, 88);
+    keeper.vx = -1.8;
+    keeper.vy = 0.2;
   }
   match.teams.away.keeperRushTimer = 1.4;
   const homeKeeper = goalkeeper(match.teams.home);
@@ -249,13 +249,18 @@ function stageCoverAction(match) {
   match.surge.home.chain = 4;
   match.surge.home.chainTimer = 4.6;
   match.surge.away.meter = 57;
-  match.weather.lightning = 0.32;
-  match.camera.zoom = 1.9;
-  match.camera.centerX = 84.5;
-  match.camera.centerY = 35.4;
+  match.weather.base = 1.05;
+  match.weather.intensity = 1.05;
+  match.weather.lightning = 0.12;
+  match.weather.puddles.push(
+    { x: 86.8, y: 39.5, rx: 4.4, ry: 1.15, depth: 1.08 },
+    { x: 94.2, y: 31.2, rx: 3.8, ry: 1.0, depth: 0.92 },
+  );
+  match.camera.zoom = 1;
+  match.camera.centerX = WORLD.width / 2;
+  match.camera.centerY = WORLD.height / 2;
   match.effects.push(
     { type: 'splashring', x: carrier.x + 0.3, y: carrier.y + 0.3, age: 0.08, life: 99, color: '#f6d56a', size: 1.35, vx: 0, vy: 0, text: '' },
-    { type: 'savetext', x: carrier.x - 1.5, y: carrier.y - 1.4, age: 0.3, life: 99, color: '#f6d56a', size: 0.72, vx: 0, vy: 0, text: 'SURGE ×4' },
     { type: 'drop', x: carrier.x - 1.0, y: carrier.y + 0.7, age: 0.1, life: 99, color: '#f6d56a', size: 0.95, vx: 0, vy: 0, text: '' },
     { type: 'drop', x: carrier.x - 1.7, y: carrier.y - 0.2, age: 0.2, life: 99, color: '#c9fff2', size: 0.75, vx: 0, vy: 0, text: '' },
   );
@@ -296,6 +301,7 @@ export function applyShotScenario(match, shot) {
       quality: { percent: 58 },
       age: 0.65,
     };
+    seedProgression(match, ['first-touch', 'canal-thread', 'first-goal', 'surge-caller']);
   }
   match.directorLock = true;
   match.userActive = true;

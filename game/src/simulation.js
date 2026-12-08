@@ -254,8 +254,8 @@ export function arrangeAttractAttack(match) {
   match.ball.z = 0.05;
   match.passLane = { x1: carrier.x, y1: carrier.y, x2: support.x + 4, y2: support.y, targetId: support.id, type: 'through', age: 0.1, ttl: 8 };
   pushEvent(match, 'Passing lane open — E threads the runner', 'lane', 8);
-  match.stats.home = { shots: 4, passes: 27, tackles: 8, fouls: 2, saves: 1, yellow: 1, red: 0 };
-  match.stats.away = { shots: 3, passes: 22, tackles: 11, fouls: 3, saves: 2, yellow: 1, red: 0 };
+  match.stats.home = { shots: 4, passes: 27, passesCompleted: 20, interceptions: 3, tackles: 8, fouls: 2, saves: 1, yellow: 1, red: 0 };
+  match.stats.away = { shots: 3, passes: 22, passesCompleted: 15, interceptions: 4, tackles: 11, fouls: 3, saves: 2, yellow: 1, red: 0 };
   match.effects.push(
     { type: 'splashring', x: carrier.x + 0.2, y: carrier.y + 0.2, age: 0.1, life: 99, color: '#b9eee8', size: 1.15, vx: 0, vy: 0, text: '' },
     { type: 'drop', x: carrier.x - 0.6, y: carrier.y + 0.6, age: 0.1, life: 99, color: '#c9fff2', size: 0.9, vx: 0, vy: 0, text: '' },
@@ -726,10 +726,35 @@ function scoreGoal(match, scoringSide) {
 function restartOutOfBounds(match, kind) {
   const ball = match.ball;
   const lastTeam = ball.lastTouchTeam ?? 'home';
-  const restartTeam = lastTeam === 'home' ? 'away' : 'home';
-  const x = clamp(ball.x, 4, WORLD.width - 4);
-  const y = clamp(ball.y, 4, WORLD.height - 4);
+  const centerY = WORLD.height / 2;
+  let restartType = kind === 'sideline' ? 'throw-in' : 'goal-kick';
+  let restartTeam = lastTeam === 'home' ? 'away' : 'home';
+  let x = clamp(ball.x, 4, WORLD.width - 4);
+  let y = clamp(ball.y, 3, WORLD.height - 3);
+
+  if (kind === 'goal-line') {
+    const rightEnd = ball.x > WORLD.width / 2;
+    const defendingSide = rightEnd ? 'away' : 'home';
+    const attackingSide = defendingSide === 'home' ? 'away' : 'home';
+    const intoPitch = rightEnd ? -1 : 1;
+    const goalX = rightEnd ? WORLD.width : 0;
+    if (lastTeam === attackingSide) {
+      restartTeam = defendingSide;
+      restartType = 'goal-kick';
+      x = goalX + intoPitch * 5.6;
+      y = centerY + (ball.y < centerY ? -4.2 : 4.2);
+    } else {
+      restartTeam = attackingSide;
+      restartType = 'corner';
+      x = goalX + intoPitch * 1.55;
+      y = ball.y < centerY ? 1.45 : WORLD.height - 1.45;
+    }
+  } else {
+    y = ball.y < centerY ? 1.35 : WORLD.height - 1.35;
+  }
+
   const candidates = activePlayers(teamOf(match, restartTeam))
+    .filter((player) => player.role !== 'GK' || restartType === 'goal-kick')
     .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
   const player = candidates[0];
   if (!player) return;
@@ -737,14 +762,47 @@ function restartOutOfBounds(match, kind) {
   player.y = y;
   player.vx = 0;
   player.vy = 0;
-  ball.x = x;
+  player.stamina = Math.max(24, player.stamina - 1.5);
+  ball.x = x + teamOf(match, restartTeam).attackDirection * 0.55;
   ball.y = y;
   ball.z = 0;
   ball.vx = 0;
   ball.vy = 0;
   ball.vz = 0;
   takePossession(match, player);
-  pushEvent(match, kind === 'sideline' ? 'Wet touchline restart' : 'Goal-line restart', 'info', 2.2);
+
+  if (restartType === 'corner') {
+    const team = teamOf(match, restartTeam);
+    const intoPitch = team.attackDirection;
+    const nearPostY = ball.y < centerY ? centerY - WORLD.goalWidth / 2 + 1.2 : centerY + WORLD.goalWidth / 2 - 1.2;
+    const target = activePlayers(team)
+      .filter((candidate) => candidate.id !== player.id && candidate.role !== 'GK')
+      .sort((a, b) => Math.hypot(a.x - (ball.x + intoPitch * 8), a.y - nearPostY) - Math.hypot(b.x - (ball.x + intoPitch * 8), b.y - nearPostY))[0];
+    if (target) {
+      target.x = ball.x + intoPitch * 8.2;
+      target.y = nearPostY;
+      target.dirX = -intoPitch;
+      target.dirY = ball.y < centerY ? 0.45 : -0.45;
+      match.passLane = {
+        x1: ball.x,
+        y1: ball.y,
+        x2: target.x,
+        y2: target.y,
+        targetId: target.id,
+        type: 'cross',
+        quality: { percent: 61, hint: 'NEAR POST' },
+        age: 0,
+        ttl: 4.5,
+      };
+    }
+  }
+
+  const label = restartType === 'corner'
+    ? 'Corner restart — near-post lane marked'
+    : restartType === 'throw-in'
+      ? 'Wet throw-in — touchline possession'
+      : 'Goal kick — keeper resets the flooded box';
+  pushEvent(match, label, restartType === 'corner' ? 'lane' : 'info', 2.8);
 }
 
 function checkBoundariesAndGoals(match) {
@@ -907,9 +965,9 @@ function updateTacticalCamera(match, dt) {
   }
   const ball = match.ball;
   const endZoneDistance = Math.min(ball.x, WORLD.width - ball.x);
-  const targetZoom = endZoneDistance < 31 ? 1.9 : endZoneDistance < 42 ? 1.35 : 1;
+  const targetZoom = endZoneDistance < 31 ? 1.28 : endZoneDistance < 42 ? 1.14 : 1;
   const goalSide = ball.x >= WORLD.width / 2 ? 1 : -1;
-  const targetX = ball.x + goalSide * (targetZoom > 1.5 ? 4.5 : targetZoom > 1 ? 2.5 : 0);
+  const targetX = ball.x + goalSide * (targetZoom > 1.2 ? 2.2 : targetZoom > 1 ? 1.2 : 0);
   const targetY = ball.y * 0.92 + (WORLD.height / 2) * 0.08;
   const ease = clamp(dt * (targetZoom > match.camera.zoom ? 5.4 : 2.8), 0, 1);
   match.camera.zoom += (targetZoom - match.camera.zoom) * ease;
