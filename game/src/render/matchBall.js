@@ -37,7 +37,15 @@ export function drawBall(ctx, match) {
   ctx.ellipse(ground.x + 3, ground.y + 4, (6 + ball.z * 1.2) * zoomBoost, (3 + ball.z * 0.3) * zoomBoost, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const radius = (5.9 + ball.z * 0.34) * zoomBoost;
+  const radius = (6.6 + ball.z * 0.34) * zoomBoost;
+  const halo = ctx.createRadialGradient(p.x, p.y, radius * 0.4, p.x, p.y, radius * 2.6);
+  halo.addColorStop(0, 'rgba(240,255,246,0.34)');
+  halo.addColorStop(0.55, 'rgba(240,255,246,0.1)');
+  halo.addColorStop(1, 'rgba(240,255,246,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, radius * 2.6, 0, Math.PI * 2);
+  ctx.fill();
   const gradient = ctx.createRadialGradient(p.x - 2, p.y - 2, 0, p.x, p.y, radius);
   gradient.addColorStop(0, '#ffffff');
   gradient.addColorStop(0.55, '#e8ead8');

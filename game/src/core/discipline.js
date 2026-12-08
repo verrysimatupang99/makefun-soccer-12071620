@@ -8,6 +8,7 @@ import { noteSurgeTackle } from '../surge.js';
 import { burst, pushEvent, spawnEffect } from '../events.js';
 import { takePossession } from './possession.js';
 import { foulWinsPenalty } from './setPieces.js';
+import { noteOffsideTrapSuccess } from './teamMoves.js';
 
 export function resolveTackles(match) {
   const owner = ballOwner(match);
@@ -80,6 +81,7 @@ export function callOffside(match, receiver) {
   match.phase = 'foul';
   match.phaseTime = 0;
   const defenseSide = receiver.team === 'home' ? 'away' : 'home';
+  noteOffsideTrapSuccess(match, defenseSide);
   const defender = activePlayers(teamOf(match, defenseSide)).sort((a, b) => Math.hypot(a.x - receiver.x, a.y - receiver.y) - Math.hypot(b.x - receiver.x, b.y - receiver.y))[0];
   match.restart = { type: 'offside', x: receiver.x, y: receiver.y, team: defenseSide, playerId: defender?.id };
   match.banner = { title: 'OFFSIDE LIGHT', subtitle: 'Simplified lane whistle — restart with the defense', color: '#e97642', age: 0, ttl: MATCH.foulPause };

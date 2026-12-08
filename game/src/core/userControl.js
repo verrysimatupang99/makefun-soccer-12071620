@@ -11,6 +11,14 @@ import {
 } from '../actions.js';
 import { noteKeeperRush, noteSprint, noteTacticUsed } from '../progression.js';
 import { surgeSpeedMultiplier, tryActivateSurge } from '../surge.js';
+import {
+  tryCallOverlap,
+  tryHighLineTrap,
+  tryManualSubstitution,
+  tryOneTwo,
+  tryPressureTrap,
+  tryStepOverFeint,
+} from './teamMoves.js';
 
 function aimFromMouse(match, input, player, axis) {
   if (!input.mouse.moved) {
@@ -64,6 +72,10 @@ export function handleUserActions(match, input, dt) {
   if (input.anyPressed('Digit1') && setTactic(match, 'home', 0)) noteTacticUsed(match, 'home', 0);
   if (input.anyPressed('Digit2') && setTactic(match, 'home', 1)) noteTacticUsed(match, 'home', 1);
   if (input.anyPressed('Digit3') && setTactic(match, 'home', 2)) noteTacticUsed(match, 'home', 2);
+  if (input.anyPressed('Digit4')) tryHighLineTrap(match, 'home');
+  if (input.anyPressed('Digit5')) tryCallOverlap(match, 'home');
+  if (input.anyPressed('Digit6')) tryPressureTrap(match, 'home');
+  if (input.anyPressed('KeyU')) tryManualSubstitution(match, 'home');
   if (input.anyPressed('KeyR')) {
     triggerKeeperRush(match, 'home');
     noteKeeperRush(match, 'home');
@@ -79,6 +91,8 @@ export function handleUserActions(match, input, dt) {
   if (!ownsBall && input.mouse.clicked && !input.anyPressed('KeyQ')) switchSelectedPlayer(match);
   if (ownsBall && input.anyPressed('KeyE')) performPass(match, player, 'through', aim);
   if (ownsBall && input.anyPressed('KeyF')) performPass(match, player, 'cross', aim);
+  if (ownsBall && input.anyPressed('KeyT')) tryOneTwo(match, player);
+  if (ownsBall && input.anyPressed('KeyG')) tryStepOverFeint(match, player, aim);
 
   if (ownsBall && (input.anyDown('KeyK', 'KeyC') || input.mouse.rightDown)) {
     match.shotCharge = clamp(match.shotCharge + dt * 1.35, 0.18, 1);

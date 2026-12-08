@@ -1,4 +1,4 @@
-import { WORLD } from '../config.js';
+import { MATCH, WORLD } from '../config.js';
 import { pitchFrame, worldScaleX, worldScaleY, worldToScreen } from './projection.js';
 
 function line(ctx, x1, y1, x2, y2) {
@@ -64,7 +64,7 @@ export function drawMarkings(ctx) {
   ctx.restore();
 }
 
-export function drawGoals(ctx) {
+export function drawGoals(ctx, match = null) {
   const centerY = WORLD.height / 2;
   for (const side of [-1, 1]) {
     const goalLineX = side === -1 ? 0 : WORLD.width;
@@ -75,6 +75,8 @@ export function drawGoals(ctx) {
     const b = worldToScreen(backX, top);
     const c = worldToScreen(backX, bottom);
     const d = worldToScreen(goalLineX, bottom);
+    const rippleActive = match?.phase === 'goal' && Math.sign(match.ball.x - WORLD.width / 2) === side;
+    const ripple = rippleActive ? Math.max(0, 1 - match.phaseTime / MATCH.goalPause) : 0;
 
     ctx.save();
     ctx.fillStyle = 'rgba(210,240,232,0.12)';
@@ -87,14 +89,44 @@ export function drawGoals(ctx) {
     ctx.lineTo(d.x, d.y);
     ctx.stroke();
     ctx.fill();
-    ctx.strokeStyle = 'rgba(240,255,248,0.22)';
-    ctx.lineWidth = 1;
+
+    ctx.strokeStyle = `rgba(240,255,248,${0.22 + ripple * 0.34})`;
+    ctx.lineWidth = 1 + ripple * 0.8;
     for (let i = 1; i < 7; i++) {
       const t = i / 7;
+      const wave = Math.sin(match?.time ? match.time * 18 + i : i) * ripple * 4.5;
       ctx.beginPath();
-      ctx.moveTo(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
-      ctx.lineTo(d.x + (c.x - d.x) * t, d.y + (c.y - d.y) * t);
+      ctx.moveTo(a.x + (b.x - a.x) * t + wave * 0.2, a.y + (b.y - a.y) * t);
+      ctx.quadraticCurveTo(
+        (a.x + d.x) / 2 + (b.x - a.x) * t + wave,
+        (a.y + d.y) / 2,
+        d.x + (c.x - d.x) * t + wave * 0.2,
+        d.y + (c.y - d.y) * t,
+      );
       ctx.stroke();
+    }
+    for (let j = 1; j < 6; j++) {
+      const t = j / 6;
+      const wave = Math.sin((match?.time ?? 0) * 20 + j * 1.4) * ripple * 5;
+      ctx.beginPath();
+      ctx.moveTo(a.x + (d.x - a.x) * t, a.y + (d.y - a.y) * t);
+      ctx.quadraticCurveTo(
+        (a.x + b.x) / 2 + wave,
+        a.y + (d.y - a.y) * t,
+        b.x + (c.x - b.x) * t,
+        b.y + (c.y - b.y) * t,
+      );
+      ctx.stroke();
+    }
+    if (ripple > 0) {
+      const p = worldToScreen(match.ball.x, match.ball.y, Math.min(1.4, match.ball.z));
+      ctx.strokeStyle = `rgba(246,213,106,${0.42 * ripple})`;
+      ctx.lineWidth = 2.2;
+      for (let ring = 0; ring < 3; ring++) {
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, 12 + ring * 9 + (1 - ripple) * 14, 5 + ring * 4 + (1 - ripple) * 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
     ctx.fillStyle = '#f3f7e9';
     ctx.fillRect(a.x - 2, a.y - 2, 4, d.y - a.y + 4);

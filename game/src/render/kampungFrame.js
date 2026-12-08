@@ -190,7 +190,7 @@ export function drawCommunityFrame(ctx, match) {
   ctx.fillStyle = '#d7c073';
   ctx.font = '700 10px Trebuchet MS, sans-serif';
   ctx.textAlign = 'center';
-  const banner = 'MONSOON LIGA · KAMPUNG NIGHT FOOTBALL · 4 CLUBS · 44 PLAYERS · 12 ACTIONS · 8-MINUTE SEASONS';
+  const banner = 'MONSOON LIGA · KAMPUNG NIGHT FOOTBALL · 4 CLUBS · 56 PLAYERS · 18 ACTIONS · TWO-HALF SEASONS';
   ctx.fillText(banner, VIEW.width / 2, frame.y - 15);
   ctx.fillText('RAIN-SAFE FOOTBALL · COMMUNITY PITCH · NO REPLAY NEEDED', VIEW.width / 2, frame.y + frame.h + 23);
   ctx.restore();

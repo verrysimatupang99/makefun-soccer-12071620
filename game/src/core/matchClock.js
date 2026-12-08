@@ -2,17 +2,37 @@ import { CLUBS, MATCH } from '../config.js';
 import { formatClock } from '../math.js';
 import { teamOf } from '../actions.js';
 import { makeSubstitution } from '../teams.js';
-import { evaluateFulltimeFeats, noteHydrationBreak, noteSubstitution } from '../progression.js';
+import { evaluateFulltimeFeats, noteHalftimeBreak, noteSubstitution } from '../progression.js';
 import { pushEvent } from '../events.js';
 import { createMatch, resetForKickoff } from './matchFactory.js';
 import { applyRestart } from './restarts.js';
 
+function beginSecondHalf(match) {
+  for (const side of ['home', 'away']) {
+    const team = teamOf(match, side);
+    team.attackDirection *= -1;
+    team.keeperRushTimer = 0;
+  }
+  const kickoffSide = match.initialKickoffTeam === 'home' ? 'away' : 'home';
+  resetForKickoff(match, kickoffSide);
+  match.phase = 'live';
+  match.phaseTime = 0;
+  match.banner = null;
+  match.camera.zoom = 1;
+  match.camera.centerX = 52.5;
+  match.camera.centerY = 34;
+  const homeDirection = match.teams.home.attackDirection === 1 ? 'right' : 'left';
+  pushEvent(match, `Second half — ${match.teams.home.club.short} attack ${homeDirection}, ${match.weather.frontShort} intensifies`, 'hydration', 4.5);
+  match.soundQueue.push({ name: 'whistle', intensity: 0.8 });
+}
+
 export function updateClockAndPauses(match, dt) {
   if (match.phase === 'live') {
     match.clock += dt * MATCH.clockScale;
-    if (!match.hydrationDone && match.clock >= MATCH.hydrationSecond) {
-      match.hydrationDone = true;
-      match.phase = 'hydration';
+    if (!match.halftimeDone && match.clock >= MATCH.halftimeSecond) {
+      match.halftimeDone = true;
+      match.half = 2;
+      match.phase = 'halftime';
       match.phaseTime = 0;
       const changes = [];
       for (const side of ['home', 'away']) {
@@ -21,10 +41,19 @@ export function updateClockAndPauses(match, dt) {
           changes.push(`${substitution.incoming.name} freshens ${teamOf(match, side).club.short}`);
           noteSubstitution(match, side);
         }
+        for (const player of teamOf(match, side).players) {
+          if (player.active && !player.redCard) player.stamina = Math.min(100, player.stamina + 11);
+        }
       }
-      noteHydrationBreak(match);
-      pushEvent(match, changes.length ? `Hydration break — ${changes.join(' · ')}` : 'Hydration break — both squads wave off changes', 'hydration', 5);
-      match.banner = { title: 'HYDRATION BREAK', subtitle: 'Fresh legs, heavier rain, thirty seconds compressed', color: '#82ddd2', age: 0, ttl: MATCH.hydrationPause };
+      match.halftimeSnapshot = {
+        score: { ...match.score },
+        stats: { home: { ...match.stats.home }, away: { ...match.stats.away } },
+        tacticIndex: match.teams.home.tacticIndex,
+      };
+      match.weather.base = Math.min(1.55, match.weather.base + 0.1);
+      noteHalftimeBreak(match);
+      pushEvent(match, changes.length ? `Half-time monsoon interval — ${changes.join(' · ')}` : 'Half-time monsoon interval — both squads wave off changes', 'hydration', 5);
+      match.banner = { title: 'HALF TIME — MONSOON INTERVAL', subtitle: 'Sides switch after the whistle · press 1/2/3 to adjust shape', color: '#82ddd2', age: 0, ttl: MATCH.halftimePause };
       match.soundQueue.push({ name: 'whistle', intensity: 1 });
     } else if (match.clock >= MATCH.virtualSeconds) {
       finishMatch(match);
@@ -45,10 +74,8 @@ export function updateClockAndPauses(match, dt) {
     match.phase = 'live';
     match.phaseTime = 0;
     match.banner = null;
-  } else if (match.phase === 'hydration' && match.phaseTime >= MATCH.hydrationPause) {
-    match.phase = 'live';
-    match.phaseTime = 0;
-    match.banner = null;
+  } else if (match.phase === 'halftime' && match.phaseTime >= MATCH.halftimePause) {
+    beginSecondHalf(match);
   }
 }
 

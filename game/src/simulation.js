@@ -14,6 +14,7 @@ import { checkBoundariesAndGoals } from './core/restarts.js';
 import { updateClockAndPauses } from './core/matchClock.js';
 import { updateTacticalCamera, updateWeather } from './core/cameraWeather.js';
 import { updateTacticalBattle } from './core/tacticalBattle.js';
+import { updateTeamMoves } from './core/teamMoves.js';
 
 export { arrangeAttractAttack, createMatch, createSeason, resetForKickoff } from './core/matchFactory.js';
 export { createNextFixture } from './core/matchClock.js';
@@ -48,6 +49,7 @@ export function updateMatch(match, input, dt) {
       if (receiver) callOffside(match, receiver);
     }
     checkBoundariesAndGoals(match);
+    updateTeamMoves(match, step);
   } else {
     for (const point of match.ball.trail) point.age += step;
   }

@@ -50,8 +50,8 @@ export function drawClubhouse(ctx, match, ui) {
   panel(ctx, layout.x, layout.y, layout.w, layout.h, 0.95);
 
   text(ctx, UI_COPY.title, layout.x + 34, layout.y + 52, 39, '#f2c230', 'left', 900);
-  text(ctx, UI_COPY.strap, layout.x + 36, layout.y + 78, 14, '#a8ddd0', 'left', 900);
-  text(ctx, 'Choose a community club and a rain-proof shape. Every card below is playable.', layout.x + 36, layout.y + 99, 11, '#6f9e90', 'left', 700);
+  text(ctx, '4 clubs · 56 players · 18 actions · 42 feats · 12 traits', layout.x + 36, layout.y + 76, 14, '#a8ddd0', 'left', 900);
+  text(ctx, '6 storm fronts · two 4:00 halves · choose a club and a rain-proof shape — every card is playable', layout.x + 36, layout.y + 97, 11, '#6f9e90', 'left', 700);
   text(ctx, '×', layout.x + layout.w - 34, layout.y + 47, 30, '#c9e7dc', 'center', 900);
 
   for (const region of layout.regions.filter((item) => item.type === 'club')) {
@@ -76,7 +76,7 @@ export function drawClubhouse(ctx, match, ui) {
 
   const chosen = CLUBS[ui.selectedClubIndex];
   panel(ctx, 122, 574, 510, 122, 0.72);
-  text(ctx, `${chosen.short} MATCHDAY SQUAD — 7 STARTERS + 4 RAIN RESERVES`, 140, 598, 12, chosen.colors.primary, 'left', 900);
+  text(ctx, `${chosen.short} MATCHDAY SQUAD — 7 STARTERS + 7 RAIN RESERVES`, 140, 598, 12, chosen.colors.primary, 'left', 900);
   chosen.squad.forEach(([name, number, role], index) => {
     const col = index % 5;
     const row = Math.floor(index / 5);
@@ -97,7 +97,7 @@ export function drawClubhouse(ctx, match, ui) {
     text(ctx, `${index + 1}`, x, y, 8.5, front.color, 'left', 900);
     text(ctx, front.short.toUpperCase(), x + 16, y, 8.4, '#d6eee1', 'left', 900);
   });
-  text(ctx, '8:00 clock · hydration 4:00 · cards · instant kickoff · wind/skid/stamina shift by front', 700, 606, 8.1, '#9fc8ba', 'left', 800);
+  text(ctx, 'two 4:00 halves · cards · instant kickoff · wind/skid/stamina shift by front', 700, 606, 8.1, '#9fc8ba', 'left', 800);
 
   text(ctx, '3 TACTICAL PRESETS', 680, layout.y + 88, 15, '#82ddd2', 'left', 900);
   for (const region of layout.regions.filter((item) => item.type === 'tactic')) {
@@ -124,7 +124,7 @@ export function drawClubhouse(ctx, match, ui) {
   text(ctx, 'KICK OFF THE 6-FIXTURE SEASON', start.x + start.w / 2, start.y + 31, 19, '#07120e', 'center', 900);
   text(ctx, `${CLUBS[ui.selectedClubIndex].name} · ${TACTICS[ui.selectedTacticIndex].name} · Enter / click`, start.x + start.w / 2, start.y + 50, 11, '#294132', 'center', 900);
 
-  text(ctx, `${ACTION_LIST.length} actions: move, pass, charged shot, slide, sprint, switch, through, cross, 3 shapes, keeper rush`, 96, 756, 11, '#8fc4b7', 'left', 900);
+  text(ctx, `${ACTION_LIST.length} actions: pass, charged shot, slide, sprint, switch, through, cross, 3 shapes, keeper rush, surge, one-two, feint, high line, overlap, pressure trap, rain-reserve sub`, 96, 756, 10.2, '#8fc4b7', 'left', 900);
   text(ctx, 'Mouse selects cards · keyboard controls the match', 1184, 756, 11, '#6f9e90', 'right', 800);
   ctx.restore();
   return layout;

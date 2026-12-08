@@ -1,4 +1,4 @@
-import { ACTION_LIST, MATCH, SEASON_FIXTURES, TACTICS, UI_COPY, WORLD } from '../config.js';
+import { ACTION_LIST, CLUBS, MATCH, SEASON_FIXTURES, TACTICS, UI_COPY, WORLD } from '../config.js';
 import { clamp, formatClock, pulse } from '../math.js';
 import { ballOwner, selectedPlayer } from '../actions.js';
 import { FEATS, featCount } from '../progression.js';
@@ -35,6 +35,7 @@ function drawScoreboard(ctx, match) {
   const clockColor = match.clock >= MATCH.virtualSeconds - 60 && match.phase === 'live' ? '#ff9c58' : '#f2c230';
   text(ctx, formatClock(match.clock), x + w / 2, y + 59, 22, clockColor, 'center', 900);
   text(ctx, '/ 8:00', x + w / 2 + 54, y + 59, 11, '#91b8ad', 'left', 800);
+  text(ctx, `H${match.half ?? 1}`, x + w / 2 - 58, y + 59, 11, match.half === 2 ? '#82ddd2' : '#91b8ad', 'right', 900);
 
   const fixtureIndex = Math.min(match.season.fixtureIndex, SEASON_FIXTURES.length - 1);
   const fixture = SEASON_FIXTURES[fixtureIndex].label;
@@ -51,37 +52,60 @@ function drawScoreboard(ctx, match) {
   ctx.beginPath();
   ctx.roundRect(16, 8, 304, 58, 9);
   ctx.fill();
+  const playerCount = CLUBS.reduce((sum, club) => sum + club.squad.length + club.bench.length, 0);
   text(ctx, UI_COPY.title, 28, 30, 21, '#f2c230', 'left', 900);
-  text(ctx, '4 CLUBS · 44 PLAYERS · 12 ACTIONS', 28, 46, 9.5, '#8fc4b7', 'left', 900);
-  text(ctx, '34 FEATS · 12 TRAITS · 6 STORM FRONTS', 28, 60, 9.5, '#82ddd2', 'left', 900);
+  text(ctx, `4 CLUBS · ${playerCount} PLAYERS · ${ACTION_LIST.length} ACTIONS`, 28, 46, 9.5, '#8fc4b7', 'left', 900);
+  text(ctx, `${FEATS.length} FEATS · 12 TRAITS · 6 STORM FRONTS`, 28, 60, 9.5, '#82ddd2', 'left', 900);
   text(ctx, match.userActive ? `YOU CONTROL ${home.name.toUpperCase()}` : 'LIVE ATTRACT MATCH — ANY KEY TAKES CONTROL', 965, 30, 11, match.userActive ? '#f2c230' : '#b9eee5', 'left', 900);
   text(ctx, 'ESC CLUBHOUSE · M SOUND', 965, 49, 10, '#719a8d', 'left', 800);
 }
 
+const SHORT_KEYS = {
+  pass: 'J', shoot: 'K', tackle: 'L', sprint: 'SH', switch: 'Q', through: 'E', cross: 'F',
+  press: '1', possess: '2', block: '3', keeper: 'R', surge: 'SPC',
+  'one-two': 'T', feint: 'G', 'offside-trap': '4', overlap: '5', 'pressure-trap': '6', 'manual-sub': 'U',
+};
+const SHORT_NAMES = {
+  pass: 'PASS', shoot: 'SHOOT', tackle: 'TACKLE', sprint: 'SPRINT', switch: 'SWITCH', through: 'THRU', cross: 'CROSS',
+  press: 'PRESS', possess: 'POSS', block: 'BLOCK', keeper: 'GK', surge: 'SURGE',
+  'one-two': '1-2', feint: 'FEINT', 'offside-trap': 'TRAP', overlap: 'OVRLP', 'pressure-trap': 'HUNT', 'manual-sub': 'SUB',
+};
+
 function drawActionGrid(ctx, match) {
   const x = 28;
-  const y = 729;
+  const y = 712;
   const w = 410;
-  const h = 62;
+  const h = 80;
   panel(ctx, x, y, w, h, 0.82);
-  text(ctx, '12 TACTICAL ACTIONS', x + 14, y + 16, 12, '#f2c230', 'left', 900);
-  const cols = 4;
+  text(ctx, `${ACTION_LIST.length} TACTICAL ACTIONS`, x + 14, y + 15, 12, '#f2c230', 'left', 900);
+  const cols = 6;
   const cellW = (w - 28) / cols;
   for (let i = 0; i < ACTION_LIST.length; i++) {
     const row = Math.floor(i / cols);
     const col = i % cols;
     const action = ACTION_LIST[i];
     const cx = x + 14 + col * cellW;
-    const cy = y + 27 + row * 12;
+    const cy = y + 31 + row * 19;
+    const moves = match.teamMoves?.home;
+    const selected = selectedPlayer(match);
     const active =
       (action.id === 'press' && match.teams.home.tacticIndex === 0) ||
       (action.id === 'possess' && match.teams.home.tacticIndex === 1) ||
       (action.id === 'block' && match.teams.home.tacticIndex === 2) ||
-      (action.id === 'sprint' && match.shotCharge > 0);
-    ctx.fillStyle = active ? 'rgba(242,194,48,0.2)' : 'rgba(126,177,159,0.08)';
-    ctx.fillRect(cx, cy - 9, cellW - 5, 11);
-    text(ctx, `${i + 1}`, cx + 3, cy, 8, active ? '#f2c230' : '#82ddd2', 'left', 900);
-    text(ctx, action.keys.toUpperCase(), cx + 14, cy, 7.5, '#d3eadf', 'left', 800);
+      (action.id === 'shoot' && match.shotCharge > 0) ||
+      (action.id === 'one-two' && !!moves?.oneTwo) ||
+      (action.id === 'feint' && (selected?.feintTimer ?? 0) > 0) ||
+      (action.id === 'offside-trap' && (moves?.highLineTimer ?? 0) > 0) ||
+      (action.id === 'overlap' && !!moves?.overlap) ||
+      (action.id === 'pressure-trap' && (moves?.pressureTrapTimer ?? 0) > 0) ||
+      (action.id === 'manual-sub' && (moves?.manualSubCooldown ?? 0) > 0);
+    ctx.fillStyle = active ? 'rgba(242,194,48,0.24)' : 'rgba(126,177,159,0.08)';
+    ctx.beginPath();
+    ctx.roundRect(cx, cy - 10, cellW - 6, 13, 3);
+    ctx.fill();
+    text(ctx, `${i + 1}`, cx + 3, cy, 6.5, active ? '#f2c230' : '#71998c', 'left', 900);
+    text(ctx, SHORT_KEYS[action.id] ?? action.keys, cx + 15, cy, 8.2, active ? '#ffe073' : '#d3eadf', 'left', 900);
+    text(ctx, SHORT_NAMES[action.id] ?? action.id.toUpperCase(), cx + 3, cy + 9, 5.8, active ? '#f2c230' : '#7fa89a', 'left', 900);
   }
 }
 
@@ -170,7 +194,7 @@ function drawTacticPanel(ctx, match) {
     text(ctx, String(i + 1), px + 20, y + 29, 12, i === match.teams.home.tacticIndex ? '#07120e' : '#d4eee3', 'center', 900);
     text(ctx, item.short, px + 20, y + 41, 7, i === match.teams.home.tacticIndex ? '#07120e' : '#9ec9ba', 'center', 900);
   }
-  const subText = `${match.teams.home.substitutionsLeft} SUBS · HYDRATION 4:00`;
+  const subText = `${match.teams.home.substitutionsLeft} SUBS · HALF ${match.half ?? 1}/2`;
   text(ctx, subText, x + 260, y + 58, 9, '#8fc4b7', 'left', 900);
 }
 

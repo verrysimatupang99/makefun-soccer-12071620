@@ -7,6 +7,7 @@ import { drawPressureCues } from './pressureCues.js';
 import { drawBall } from './matchBall.js';
 import { drawEffects } from './effects.js';
 import { drawSetPieceCue } from './setPieceCue.js';
+import { drawTeamMoveCues } from './teamMoveCues.js';
 
 export function drawEntities(ctx, match) {
   const frame = pitchFrame();
@@ -20,6 +21,7 @@ export function drawEntities(ctx, match) {
   drawSurgeChains(ctx, match);
   drawPressureCues(ctx, match);
   drawSetPieceCue(ctx, match);
+  drawTeamMoveCues(ctx, match);
   const players = match.players
     .filter((player) => player.active && !player.redCard)
     .sort((a, b) => a.y - b.y);

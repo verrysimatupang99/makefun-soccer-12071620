@@ -1,9 +1,8 @@
-import { CLUBS, ROLE_BASE, WORLD } from './config.js';
+import { CLUBS, MATCH, ROLE_BASE, WORLD } from './config.js';
 import { absoluteX, clamp } from './math.js';
 import { speedMultiplierFor, traitsForPlayer } from './traits.js';
 
-function formationSpot(side, role, laneIndex) {
-  const direction = side === 'home' ? 1 : -1;
+function formationSpot(direction, role, laneIndex) {
   const roleInfo = ROLE_BASE[role];
   const lane = roleInfo.lanes[laneIndex % roleInfo.lanes.length];
   return {
@@ -18,7 +17,7 @@ export function createTeamState(clubIndex, side, tacticIndex = 1) {
   const roleCounts = { GK: 0, DF: 0, MF: 0, FW: 0 };
   const players = club.squad.map(([name, number, role], squadIndex) => {
     const laneIndex = roleCounts[role]++;
-    const spot = formationSpot(side, role, laneIndex);
+    const spot = formationSpot(direction, role, laneIndex);
     const traits = traitsForPlayer(role, number, clubIndex, squadIndex);
     const speedBias = (club.stats.pace / 78) * speedMultiplierFor({ role, traits });
     return {
@@ -71,7 +70,7 @@ export function createTeamState(clubIndex, side, tacticIndex = 1) {
     tacticIndex,
     players,
     bench: club.bench.map(([name, number, role], index) => ({ name, number, role, index })),
-    substitutionsLeft: 3,
+    substitutionsLeft: MATCH.maxSubstitutions,
     keeperRushTimer: 0,
     aiDecisionTimer: 0,
   };
@@ -80,7 +79,7 @@ export function createTeamState(clubIndex, side, tacticIndex = 1) {
 export function resetTeamShape(team) {
   for (const player of team.players) {
     if (!player.active) continue;
-    const spot = formationSpot(team.side, player.role, player.laneIndex);
+    const spot = formationSpot(team.attackDirection, player.role, player.laneIndex);
     player.x = spot.x;
     player.y = spot.y;
     player.vx = 0;
@@ -102,16 +101,21 @@ export function goalkeeper(team) {
   return team.players.find((player) => player.role === 'GK' && player.active && !player.redCard);
 }
 
-export function makeSubstitution(team, match) {
+export function makeSubstitution(team, match, options = {}) {
   if (team.substitutionsLeft <= 0 || team.bench.length === 0) return null;
   const candidates = team.players
     .filter((player) => player.role !== 'GK' && player.active && !player.redCard)
     .sort((a, b) => a.stamina - b.stamina);
   const outgoing = candidates[0];
-  if (!outgoing || outgoing.stamina > 72) return null;
-  const incoming = team.bench.shift();
+  if (!outgoing || (!options.force && outgoing.stamina > 72)) return null;
+
+  let benchIndex = team.bench.findIndex((player) => player.role === outgoing.role);
+  if (benchIndex < 0) benchIndex = 0;
+  const incoming = team.bench.splice(benchIndex, 1)[0];
   team.substitutionsLeft -= 1;
   outgoing.active = false;
+  outgoing.controlled = false;
+  outgoing.selected = false;
   const reserveIndex = 7 + incoming.index;
   const traits = traitsForPlayer(incoming.role, incoming.number, team.clubIndex, reserveIndex);
   const speedBias = (team.club.stats.pace / 78) * speedMultiplierFor({ role: incoming.role, traits });
@@ -123,8 +127,9 @@ export function makeSubstitution(team, match) {
     number: incoming.number,
     role: incoming.role,
     traits,
+    laneIndex: outgoing.laneIndex,
     baseSpeed: ROLE_BASE[incoming.role].speed * speedBias,
-    stamina: 98,
+    stamina: options.force ? 96 : 98,
     active: true,
     isSubstitute: true,
     controlled: false,
@@ -136,6 +141,11 @@ export function makeSubstitution(team, match) {
     vx: 0,
     vy: 0,
   };
+  if (match.selectedId === outgoing.id) {
+    substitute.selected = true;
+    substitute.controlled = true;
+    match.selectedId = substitute.id;
+  }
   team.players.push(substitute);
   match.players.push(substitute);
   return { outgoing, incoming: substitute };

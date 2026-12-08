@@ -80,19 +80,18 @@ export function restartOutOfBounds(match, kind) {
 
   if (kind === 'goal-line') {
     const rightEnd = ball.x > WORLD.width / 2;
-    const defendingSide = rightEnd ? 'away' : 'home';
+    const defendingSide = (match.teams.home.attackDirection === (rightEnd ? -1 : 1)) ? 'home' : 'away';
     const attackingSide = defendingSide === 'home' ? 'away' : 'home';
-    const intoPitch = rightEnd ? -1 : 1;
     const goalX = rightEnd ? WORLD.width : 0;
     if (lastTeam === attackingSide) {
       restartTeam = defendingSide;
       restartType = 'goal-kick';
-      x = goalX + intoPitch * 5.6;
+      x = goalX + teamOf(match, restartTeam).attackDirection * 5.6;
       y = centerY + (ball.y < centerY ? -4.2 : 4.2);
     } else {
       restartTeam = attackingSide;
       restartType = 'corner';
-      x = goalX + intoPitch * 1.55;
+      x = goalX - teamOf(match, restartTeam).attackDirection * 1.55;
       y = ball.y < centerY ? 1.45 : WORLD.height - 1.45;
     }
   } else {
@@ -119,15 +118,15 @@ export function restartOutOfBounds(match, kind) {
 
   if (restartType === 'corner') {
     const team = teamOf(match, restartTeam);
-    const intoPitch = team.attackDirection;
+    const inward = -team.attackDirection;
     const nearPostY = ball.y < centerY ? centerY - WORLD.goalWidth / 2 + 1.2 : centerY + WORLD.goalWidth / 2 - 1.2;
     const target = activePlayers(team)
       .filter((candidate) => candidate.id !== player.id && candidate.role !== 'GK')
-      .sort((a, b) => Math.hypot(a.x - (ball.x + intoPitch * 8), a.y - nearPostY) - Math.hypot(b.x - (ball.x + intoPitch * 8), b.y - nearPostY))[0];
+      .sort((a, b) => Math.hypot(a.x - (ball.x + inward * 8), a.y - nearPostY) - Math.hypot(b.x - (ball.x + inward * 8), b.y - nearPostY))[0];
     if (target) {
-      target.x = ball.x + intoPitch * 8.2;
+      target.x = ball.x + inward * 8.2;
       target.y = nearPostY;
-      target.dirX = -intoPitch;
+      target.dirX = inward;
       target.dirY = ball.y < centerY ? 0.45 : -0.45;
       match.passLane = {
         x1: ball.x,
@@ -158,13 +157,13 @@ export function checkBoundariesAndGoals(match) {
   const inGoalMouth = Math.abs(ball.y - centerY) < WORLD.goalWidth / 2;
   if (ball.x < 0) {
     if (inGoalMouth && ball.z < 5.4) {
-      scoreGoal(match, 'away');
+      scoreGoal(match, match.teams.home.attackDirection === -1 ? 'home' : 'away');
       return;
     }
     if (ball.x < -1.2) restartOutOfBounds(match, 'goal-line');
   } else if (ball.x > WORLD.width) {
     if (inGoalMouth && ball.z < 5.4) {
-      scoreGoal(match, 'home');
+      scoreGoal(match, match.teams.home.attackDirection === 1 ? 'home' : 'away');
       return;
     }
     if (ball.x > WORLD.width + 1.2) restartOutOfBounds(match, 'goal-line');

@@ -30,7 +30,7 @@ export function drawWeather(ctx, match, foreground = true) {
     return;
   }
 
-  const drops = Math.floor(120 + intensity * 100);
+  const drops = Math.floor(140 + intensity * 110);
   ctx.lineCap = 'round';
   for (let i = 0; i < drops; i++) {
     const baseX = hash01(i, 1) * (VIEW.width + 220) - 110;
@@ -41,9 +41,9 @@ export function drawWeather(ctx, match, foreground = true) {
     const x = (baseX + wind * time + VIEW.width * 2) % (VIEW.width + 160) - 80;
     const y = (baseY + (speed + verticalGust) * time) % (VIEW.height + 130) - 65;
     const len = 9 + hash01(i, 4) * 16 * intensity;
-    const alpha = 0.13 + hash01(i, 5) * 0.24;
+    const alpha = 0.17 + hash01(i, 5) * 0.28;
     ctx.strokeStyle = `${match.weather.frontColor}${Math.round((alpha + 0.05) * 255).toString(16).padStart(2, '0')}`;
-    ctx.lineWidth = hash01(i, 6) > 0.82 ? 1.6 : 0.9;
+    ctx.lineWidth = hash01(i, 6) > 0.74 ? 1.7 : 1.0;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(x + len * (wind / 210), y + len);

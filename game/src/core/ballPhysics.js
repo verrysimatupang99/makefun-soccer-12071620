@@ -29,7 +29,7 @@ function tryKeeperIntervention(match) {
     const keeper = goalkeeper(team);
     if (!keeper) continue;
     const goalX = keeperOwnGoalX(match, side);
-    const movingAtGoal = side === 'home' ? match.ball.vx < -4 : match.ball.vx > 4;
+    const movingAtGoal = goalX === 0 ? match.ball.vx < -4 : match.ball.vx > 4;
     const dist = Math.hypot(match.ball.x - keeper.x, match.ball.y - keeper.y);
     if (!movingAtGoal || dist > 2.45 || match.ball.z > 4.2) continue;
     const shotSpeed = Math.hypot(match.ball.vx, match.ball.vy);
@@ -46,7 +46,7 @@ function tryKeeperIntervention(match) {
     if (match.rng() < catchChance) {
       takePossession(match, keeper);
     } else {
-      match.ball.vx = (side === 'home' ? 1 : -1) * (7 + match.rng() * 6);
+      match.ball.vx = (goalX === 0 ? 1 : -1) * (7 + match.rng() * 6);
       match.ball.vy = (match.rng() - 0.5) * 13;
       match.ball.vz = Math.max(1.5, match.ball.vz * -0.2 + 2);
       match.ball.lastTouch = keeper.id;

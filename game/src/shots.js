@@ -151,7 +151,7 @@ function arrangeResult(match) {
   match.banner = { title: 'FULL TIME — WIN', subtitle: '8:00 final in the rain · season table updated', color: '#f2c230', age: 1, ttl: 99 };
   match.timeline = [
     { clock: '1:42', text: 'GOAL Delta Cobras: Fajar finishes the through lane', tone: 'goal' },
-    { clock: '3:56', text: 'Hydration break — Rafi Ananda freshens COB', tone: 'hydration' },
+    { clock: "4:00", text: "Half-time — Rafi Ananda freshens COB", tone: "hydration" },
     { clock: '5:18', text: 'Foul: Raka Widura catches Galen — yellow', tone: 'foul' },
     { clock: '7:49', text: 'GOAL Delta Cobras: Baskara skids home the winner', tone: 'goal' },
   ];
@@ -274,6 +274,15 @@ function stageCoverAction(match) {
   match.camera.zoom = 1;
   match.camera.centerX = WORLD.width / 2;
   match.camera.centerY = WORLD.height / 2;
+  const homeMoves = match.teamMoves.home;
+  const awayMoves = match.teamMoves.away;
+  homeMoves.overlap = { runnerId: support.id, targetX: support.x + 5.2, targetY: support.y - 2.4, timer: 2.8, ttl: 3.3 };
+  support.runCommand = { type: 'overlap', targetX: support.x + 5.2, targetY: support.y - 2.4, timer: 2.8, ttl: 3.3 };
+  awayMoves.pressureTrapTimer = 2.35;
+  awayMoves.pressureTrapStartPossession = 'home';
+  carrier.feintTimer = 0.54;
+  if (defenders[0]) defenders[0].feintedTimer = 0.82;
+  if (defenders[2]) defenders[2].feintedTimer = 0.55;
   match.effects.push(
     { type: 'splashring', x: carrier.x + 0.3, y: carrier.y + 0.3, age: 0.08, life: 99, color: '#f6d56a', size: 1.35, vx: 0, vy: 0, text: '' },
     { type: 'drop', x: carrier.x - 1.0, y: carrier.y + 0.7, age: 0.1, life: 99, color: '#f6d56a', size: 0.95, vx: 0, vy: 0, text: '' },
@@ -311,10 +320,31 @@ export function applyShotScenario(match, shot) {
     seedProgression(match, ['first-touch', 'ten-passes', 'canal-thread', 'sprint-torrent', 'clean-strip', 'shape-council', 'surge-caller']);
     pushEvent(match, 'Surge live — E threads the runner or K rips the shot', 'lane', 99);
     match.weather.time = 8.4;
+    match.weather.base = 1.18;
+    match.weather.intensity = 1.18;
   } else if (shot === 'setpiece') {
     arrangeFreeKickScene(match);
   } else if (shot === 'midfield') {
     arrangeMidfield(match);
+  } else if (shot === 'halftime') {
+    arrangeMidfield(match);
+    match.clock = 240;
+    match.half = 2;
+    match.halftimeDone = true;
+    match.phase = 'halftime';
+    match.phaseTime = 1.7;
+    match.score.home = 1;
+    match.score.away = 1;
+    match.stats.home = { shots: 5, passes: 24, passesCompleted: 18, interceptions: 3, tackles: 7, fouls: 2, saves: 1, blocks: 1, heavyTouches: 1, yellow: 0, red: 0, setPieces: 2, penalties: 0 };
+    match.stats.away = { shots: 4, passes: 19, passesCompleted: 12, interceptions: 2, tackles: 8, fouls: 3, saves: 2, blocks: 1, heavyTouches: 2, yellow: 1, red: 0, setPieces: 1, penalties: 0 };
+    match.halftimeSnapshot = {
+      score: { home: 1, away: 1 },
+      stats: { home: { ...match.stats.home }, away: { ...match.stats.away } },
+      tacticIndex: 1,
+    };
+    match.banner = { title: 'HALF TIME — MONSOON INTERVAL', subtitle: 'Sides switch after the whistle · press 1/2/3 to adjust shape', color: '#82ddd2', age: 0.4, ttl: 99 };
+    seedProgression(match, ['first-touch', 'ten-passes', 'canal-thread', 'dry-first-half']);
+    pushEvent(match, 'Half-time monsoon interval — Rafi Ananda freshens COB', 'hydration', 99);
   } else if (shot === 'selection') {
     arrangeSelectionBackdrop(match);
   } else if (shot === 'result') {
@@ -327,22 +357,66 @@ export function applyShotScenario(match, shot) {
     match.phaseTime = 0.65;
     match.banner = { title: 'GOAL — COB', subtitle: 'The flooded net ripples gold', color: '#f2c230', age: 0.5, ttl: MATCH.goalPause };
     match.crowdPulse = 1.05;
+    match.camera.zoom = 1;
+    match.camera.centerX = WORLD.width / 2;
+    match.camera.centerY = WORLD.height / 2;
+    const scorer = match.players.find((player) => player.team === 'home' && player.name === 'Fajar Nugraha')
+      ?? match.players.find((player) => player.team === 'home' && player.role === 'FW');
+    const homePlayers = match.teams.home.players.filter((player) => player.role !== 'GK');
+    const awayKeeper = goalkeeper(match.teams.away);
+    if (scorer) {
+      resetActor(match, scorer, 95.8, 30.6, -0.72, -0.42, 61);
+      scorer.vx = -3.8;
+      scorer.vy = -2.2;
+    }
+    const runners = homePlayers.filter((player) => player.id !== scorer?.id).slice(0, 3);
+    const runnerSpots = [[88.4, 38.9, 0.8, -0.5], [84.6, 26.8, 0.9, 0.28], [79.8, 45.6, 0.95, -0.32]];
+    runners.forEach((player, index) => {
+      const spot = runnerSpots[index];
+      if (!spot) return;
+      resetActor(match, player, spot[0], spot[1], spot[2], spot[3], 68);
+      player.vx = spot[2] * 5.2;
+      player.vy = spot[3] * 5.2;
+    });
+    const beaten = match.teams.away.players.filter((player) => player.role !== 'GK');
+    const dejectedSpots = [[97.2, 39.8, -0.3, 0.4], [92.6, 33.9, -0.6, 0.1], [89.4, 29.1, -0.4, 0.5], [94.8, 45.2, -0.2, -0.6], [82.5, 36.4, 0.2, 0.3], [86.9, 48.6, 0.1, -0.4]];
+    beaten.forEach((player, index) => {
+      const spot = dejectedSpots[index] ?? dejectedSpots[0];
+      resetActor(match, player, spot[0], spot[1], spot[2], spot[3], 64);
+      player.vx = 0;
+      player.vy = 0;
+    });
+    if (awayKeeper) {
+      resetActor(match, awayKeeper, 102.6, 35.6, -0.92, 0.38, 88);
+      awayKeeper.diveTimer = 0.42;
+      awayKeeper.vx = -2.4;
+      awayKeeper.vy = 1.1;
+    }
     match.ball.owner = null;
-    match.ball.x = WORLD.width + 1.1;
-    match.ball.y = WORLD.height / 2 - 2;
-    match.ball.z = 0.6;
-    match.ball.vx = 2;
-    match.ball.vy = -0.2;
+    match.ball.x = WORLD.width + 1.35;
+    match.ball.y = WORLD.height / 2 - 2.1;
+    match.ball.z = 0.5;
+    match.ball.vx = 1.4;
+    match.ball.vy = -0.15;
+    match.ball.trail = [
+      { x: WORLD.width - 6.8, y: WORLD.height / 2 - 1.2, z: 0.5, age: 0.3 },
+      { x: WORLD.width - 3.4, y: WORLD.height / 2 - 1.7, z: 0.55, age: 0.18 },
+      { x: WORLD.width - 0.8, y: WORLD.height / 2 - 2.0, z: 0.5, age: 0.07 },
+    ];
     match.replayEvidence = {
-      pass: { x1: 43.5, y1: 43.5, x2: 72.5, y2: 37.2, type: 'through', quality: { percent: 72 }, clock: 394 },
-      shot: { x: 73.5, y: 36.2, targetX: WORLD.width + 1.4, targetY: WORLD.height / 2 - 2, quality: { percent: 58 }, clock: 396 },
-      goalX: WORLD.width + 1.1,
-      goalY: WORLD.height / 2 - 2,
+      pass: { x1: 43.5, y1: 43.5, x2: 72.5, y2: 37.2, type: 'through', quality: { percent: 72 }, clock: 214 },
+      shot: { x: 73.5, y: 36.2, targetX: WORLD.width + 1.4, targetY: WORLD.height / 2 - 2, quality: { percent: 58 }, clock: 216 },
+      goalX: WORLD.width + 1.35,
+      goalY: WORLD.height / 2 - 2.1,
       scorerName: 'Fajar Nugraha',
-      scorerId: match.players.find((player) => player.team === 'home' && player.name === 'Fajar Nugraha')?.id ?? null,
+      scorerId: scorer?.id ?? null,
       quality: { percent: 58 },
       age: 0.65,
     };
+    match.effects.push(
+      { type: 'splashring', x: WORLD.width + 0.6, y: WORLD.height / 2 - 2.1, age: 0.05, life: 99, color: '#f6d56a', size: 1.5, vx: 0, vy: 0, text: '' },
+      { type: 'verdict', x: 96.5, y: 27.8, age: 0.1, life: 99, color: '#ffe073', size: 0.9, vx: 0, vy: 0, text: '58% WINDOW', detail: 'far-post finish' },
+    );
     seedProgression(match, ['first-touch', 'canal-thread', 'first-goal', 'surge-caller']);
   }
   match.directorLock = true;

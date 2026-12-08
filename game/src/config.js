@@ -22,19 +22,19 @@ export const WORLD = Object.freeze({
 export const MATCH = Object.freeze({
   virtualSeconds: 480,
   clockScale: 3,
-  hydrationSecond: 240,
+  halftimeSecond: 240,
   goalPause: 2.35,
   foulPause: 1.55,
-  hydrationPause: 3.3,
-  maxSubstitutions: 3,
+  halftimePause: 4.6,
+  maxSubstitutions: 5,
 });
 
 export const ACTION_LIST = Object.freeze([
-  { id: 'pass', keys: 'J / X / click', label: 'Short pass' },
-  { id: 'shoot', keys: 'hold K / RMB', label: 'Charged shot' },
+  { id: 'pass', keys: 'J/X/click', label: 'Short pass' },
+  { id: 'shoot', keys: 'hold K/RMB', label: 'Charged shot' },
   { id: 'tackle', keys: 'L or V', label: 'Slide tackle' },
   { id: 'sprint', keys: 'Shift', label: 'Sprint drain' },
-  { id: 'switch', keys: 'Q / click', label: 'Switch marker' },
+  { id: 'switch', keys: 'Q/click', label: 'Switch marker' },
   { id: 'through', keys: 'E', label: 'Through ball' },
   { id: 'cross', keys: 'F', label: 'Cross / lob' },
   { id: 'press', keys: '1', label: 'Monsoon press' },
@@ -42,6 +42,12 @@ export const ACTION_LIST = Object.freeze([
   { id: 'block', keys: '3', label: 'Low-tide block' },
   { id: 'keeper', keys: 'R', label: 'Keeper rush' },
   { id: 'surge', keys: 'Space', label: 'Monsoon surge' },
+  { id: 'one-two', keys: 'T', label: 'One-two wall pass' },
+  { id: 'feint', keys: 'G', label: 'Step-over feint' },
+  { id: 'offside-trap', keys: '4', label: 'High-line trap' },
+  { id: 'overlap', keys: '5', label: 'Overlap call' },
+  { id: 'pressure-trap', keys: '6', label: 'Pressure trap' },
+  { id: 'manual-sub', keys: 'U', label: 'Rain reserve call' },
 ]);
 
 export const TACTICS = Object.freeze([
@@ -84,22 +90,34 @@ const cobraSquad = [
   ['Ario Pramudya', 1, 'GK'], ['Teuku Rasyid', 4, 'DF'], ['Bima Lestari', 5, 'DF'],
   ['Cakra Wibowo', 8, 'MF'], ['Danu Mahardika', 10, 'MF'], ['Fajar Nugraha', 9, 'FW'], ['Galen Saputra', 11, 'FW'],
 ];
-const cobraBench = [['Rafi Ananda', 14, 'MF'], ['Iqbal Ramadhan', 17, 'FW'], ['Zaki Firmansyah', 3, 'DF'], ['Harto Nauli', 20, 'MF']];
+const cobraBench = [
+  ['Rafi Ananda', 14, 'MF'], ['Iqbal Ramadhan', 17, 'FW'], ['Zaki Firmansyah', 3, 'DF'], ['Harto Nauli', 20, 'MF'],
+  ['Yusuf Mahendra', 6, 'DF'], ['Rizky Ramli', 15, 'MF'], ['Naufal Hidayat', 18, 'FW'],
+];
 const tigerSquad = [
   ['Mizan Hidayat', 1, 'GK'], ['Raka Widura', 2, 'DF'], ['Sena Mahesa', 6, 'DF'],
   ['Ilham Sutejo', 7, 'MF'], ['Yuda Kencana', 10, 'MF'], ['Arga Wiratama', 9, 'FW'], ['Raden Baskara', 19, 'FW'],
 ];
-const tigerBench = [['Fariz Mahendra', 15, 'MF'], ['Nanda Prakoso', 18, 'FW'], ['Omar Husein', 13, 'DF'], ['Bagas Ronggo', 21, 'MF']];
+const tigerBench = [
+  ['Fariz Mahendra', 15, 'MF'], ['Nanda Prakoso', 18, 'FW'], ['Omar Husein', 13, 'DF'], ['Bagas Ronggo', 21, 'MF'],
+  ['Teguh Anwar', 3, 'DF'], ['Zulfikar Noor', 8, 'MF'], ['Akmal Rizal', 11, 'FW'],
+];
 const hornbillSquad = [
   ['Salleh Kadir', 1, 'GK'], ['Dewan Razak', 3, 'DF'], ['Hafiz Lanang', 5, 'DF'],
   ['Zul Marina', 8, 'MF'], ['Kamal Roslan', 11, 'MF'], ['Azhar Nordin', 9, 'FW'], ['Rizal Daud', 20, 'FW'],
 ];
-const hornbillBench = [['Badrul Amin', 16, 'MF'], ['Hairi Zain', 7, 'FW'], ['Wan Iskandar', 12, 'DF'], ['Aiman Syah', 18, 'FW']];
+const hornbillBench = [
+  ['Badrul Amin', 16, 'MF'], ['Hairi Zain', 7, 'FW'], ['Wan Iskandar', 12, 'DF'], ['Aiman Syah', 18, 'FW'],
+  ['Shahrul Nizam', 2, 'DF'], ['Firdaus Lan', 10, 'MF'], ['Hakim Rosli', 13, 'FW'],
+];
 const paddySquad = [
   ['Chai Boonmee', 1, 'GK'], ['Kiet Somsri', 4, 'DF'], ['Anan Thongdee', 6, 'DF'],
   ['Lek Chaiyaporn', 8, 'MF'], ['Phan Srisai', 10, 'MF'], ['Nok Rattana', 9, 'FW'], ['Mek Arunee', 21, 'FW'],
 ];
-const paddyBench = [['Tan Chonlathip', 14, 'MF'], ['Vee Suthat', 17, 'FW'], ['Sombat Chai', 13, 'DF'], ['Krit Buree', 16, 'MF']];
+const paddyBench = [
+  ['Tan Chonlathip', 14, 'MF'], ['Vee Suthat', 17, 'FW'], ['Sombat Chai', 13, 'DF'], ['Krit Buree', 16, 'MF'],
+  ['Arthit Boon', 2, 'DF'], ['Phu Chai', 11, 'MF'], ['Kamon Seree', 18, 'FW'],
+];
 
 export const CLUBS = Object.freeze([
   {
@@ -264,6 +282,6 @@ export const ROLE_BASE = Object.freeze({
 
 export const UI_COPY = Object.freeze({
   title: 'MONSOON LIGA',
-  strap: '4 clubs · 44 players · 12 actions · 34 feats · 12 traits · 6 storm fronts · 8:00 matches',
+  strap: '4 clubs · 56 players · 18 actions · 42 feats · 12 traits · 6 storm fronts · two 4:00 halves',
   instruction: 'First touch takes control. Escape opens clubhouse.',
 });

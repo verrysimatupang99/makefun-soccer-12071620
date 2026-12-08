@@ -3,6 +3,8 @@ import { renderGame } from './render/scene.js';
 import { hitTestClubhouse } from './render/screens.js';
 import { InputController } from './input.js';
 import { Soundboard } from './audio.js';
+import { setTactic } from './actions.js';
+import { noteHalftimeTactic, noteTacticUsed } from './progression.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -72,6 +74,16 @@ function processGlobalInput() {
   if (input.anyPressed('KeyM')) {
     const enabled = sound.toggle();
     match.events.push({ text: enabled ? 'Sound on — rain, crowd and whistle' : 'Sound muted', tone: 'info', ttl: 2.5, age: 0 });
+  }
+
+  if (match.phase === 'halftime') {
+    for (let index = 0; index < 3; index++) {
+      if (input.anyPressed(`Digit${index + 1}`) && setTactic(match, 'home', index)) {
+        noteTacticUsed(match, 'home', index);
+        noteHalftimeTactic(match, 'home');
+        ui.selectedTacticIndex = index;
+      }
+    }
   }
 
   if (!shotMode && match.attract && input.anyActivity && !input.anyPressed('Escape')) {

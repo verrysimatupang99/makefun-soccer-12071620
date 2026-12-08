@@ -4,6 +4,7 @@ import { activePlayers, createTeamState, goalkeeper, resetTeamShape } from '../t
 import { ballOwner, selectedPlayer, teamOf } from '../actions.js';
 import { createMatchProgression, createSeasonProgression } from '../progression.js';
 import { createSurgeState } from '../surge.js';
+import { createTeamMoves } from './teamMoves.js';
 import { pushEvent } from '../events.js';
 
 function createBall() {
@@ -75,7 +76,10 @@ export function createMatch(userClubIndex = 0, opponentClubIndex = 1, season = n
     tacticFlash: null,
     banner: null,
     pendingOffside: null,
-    hydrationDone: false,
+    halftimeDone: false,
+    half: 1,
+    initialKickoffTeam: 'home',
+    halftimeSnapshot: null,
     season: season ?? createSeason(userClubIndex),
     opponentClubIndex,
     userClubIndex,
@@ -89,6 +93,7 @@ export function createMatch(userClubIndex = 0, opponentClubIndex = 1, season = n
     crowdPulse: 0,
     camera: { centerX: WORLD.width / 2, centerY: WORLD.height / 2, zoom: 1 },
     surge: { home: createSurgeState(), away: createSurgeState() },
+    teamMoves: createTeamMoves(),
     weather: {
       frontId: front.id,
       frontName: front.name,
@@ -171,8 +176,7 @@ export function resetForKickoff(match, kickoffSide = 'home') {
 export function arrangeAttractAttack(match) {
   resetForKickoff(match, 'home');
   match.attract = true;
-  match.clock = 397;
-  match.hydrationDone = true;
+  match.clock = 217;
   match.score.home = 1;
   match.score.away = 1;
   const home = match.teams.home.players;

@@ -42,7 +42,7 @@ export function attackLensState(match) {
   const halfH = WORLD.height / (LENS_ZOOM * 2);
   const focusX = clamp(rawFocusX, halfW - LENS_BOUNDARY_PADDING, WORLD.width - halfW + LENS_BOUNDARY_PADDING);
   const focusY = clamp(rawFocusY, halfH - 1.2, WORLD.height - halfH + 1.2);
-  const x = direction === 1 ? 342 : 1280 - 342 - LENS_WIDTH;
+  const x = direction === 1 ? 78 : 1280 - 78 - LENS_WIDTH;
   const y = 104;
   const inner = { x: x + 10, y: y + 31, w: LENS_WIDTH - 20, h: LENS_HEIGHT - 42 };
   return {

@@ -38,6 +38,22 @@ export function drawTurf(ctx, match) {
   ctx.fillStyle = sheen;
   ctx.fillRect(frame.x, frame.y, frame.w, frame.h);
 
+  for (const pool of [
+    { x: 0.3, y: 0.38, r: 0.52, a: 0.075 },
+    { x: 0.72, y: 0.62, r: 0.55, a: 0.065 },
+    { x: 0.5, y: 0.5, r: 0.72, a: 0.05 },
+  ]) {
+    const cx = frame.x + frame.w * pool.x;
+    const cy = frame.y + frame.h * pool.y;
+    const radius = frame.w * pool.r;
+    const light = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    light.addColorStop(0, `rgba(255,244,198,${pool.a})`);
+    light.addColorStop(0.55, `rgba(255,244,198,${pool.a * 0.42})`);
+    light.addColorStop(1, 'rgba(255,244,198,0)');
+    ctx.fillStyle = light;
+    ctx.fillRect(frame.x, frame.y, frame.w, frame.h);
+  }
+
   for (const puddle of match.weather.puddles) {
     const p = worldToScreen(puddle.x, puddle.y);
     const rx = worldScaleX(puddle.rx);

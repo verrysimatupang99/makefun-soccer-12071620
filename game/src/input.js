@@ -1,6 +1,7 @@
 const GAME_KEYS = new Set([
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD',
   'KeyJ', 'KeyK', 'KeyL', 'KeyX', 'KeyC', 'KeyV', 'KeyQ', 'KeyE', 'KeyF', 'KeyR',
+  'KeyT', 'KeyG', 'KeyU', 'Digit4', 'Digit5', 'Digit6',
   'ShiftLeft', 'ShiftRight', 'Digit1', 'Digit2', 'Digit3', 'Enter', 'Escape', 'Space', 'KeyM',
 ]);
 

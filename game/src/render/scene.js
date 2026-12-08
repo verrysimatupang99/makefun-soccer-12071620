@@ -3,6 +3,7 @@ import { drawEntities } from './entities.js';
 import { drawWeather } from './weather.js';
 import { drawHud } from './hud.js';
 import { drawClubhouse, drawFulltime, drawPauseRibbon } from './screens.js';
+import { drawHalftime } from './halftime.js';
 import { attackLensState, drawAttackLens } from './attackLens.js';
 import { resetMatchCamera, setMatchCamera } from './projection.js';
 
@@ -23,6 +24,7 @@ export function renderGame(ctx, match, ui) {
   resetMatchCamera();
   ctx.restore();
   drawHud(ctx, match, ui.clubhouseOpen);
+  if (match.phase === 'halftime') drawHalftime(ctx, match);
   if (match.phase === 'fulltime') drawFulltime(ctx, match);
   if (ui.clubhouseOpen) {
     drawClubhouse(ctx, match, ui);

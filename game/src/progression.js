@@ -25,13 +25,21 @@ export const FEATS = Object.freeze([
   { id: 'surge-goal', name: 'Floodlight Surge Goal', detail: 'Score while monsoon surge is active.' },
   { id: 'hydroplane-recovery', name: 'Hydroplane Recovery', detail: 'Regain the ball shortly after a hydroplane.' },
   { id: 'fresh-legs', name: 'Fresh Legs', detail: 'Bring on a rain reserve.' },
-  { id: 'dry-first-half', name: 'Dry First Half', detail: 'Reach hydration without conceding a foul.' },
+  { id: 'dry-first-half', name: 'Dry First Half', detail: 'Reach half-time without conceding a foul.' },
   { id: 'lane-discipline', name: 'Lane Discipline', detail: 'Complete three onside through balls.' },
   { id: 'quick-restart', name: 'Quick Restart', detail: 'Complete a pass immediately after a whistle restart.' },
   { id: 'dead-ball-call', name: 'Dead-ball Call', detail: 'Win a direct free kick or penalty in the rain.' },
   { id: 'penalty-ice', name: 'Penalty Ice', detail: 'Score from the monsoon penalty spot.' },
   { id: 'wall-curler', name: 'Wall Curler', detail: 'Score a direct free kick over the wet wall.' },
   { id: 'set-piece-double', name: 'Dead-ball Double', detail: 'Score twice from set pieces across the season.' },
+  { id: 'wall-pass', name: 'One-two Wall', detail: 'Complete a called one-two return pass.' },
+  { id: 'step-over', name: 'Step-over Spray', detail: 'Beat a defender with the wet-boot feint.' },
+  { id: 'overlap-runner', name: 'Overlap Runner', detail: 'Finish an overlap call by passing to the runner.' },
+  { id: 'trap-sprung', name: 'Trap Sprung', detail: 'Win possession while the pressure trap is active.' },
+  { id: 'high-line-whistle', name: 'High-line Whistle', detail: 'Catch a runner offside after stepping the line up.' },
+  { id: 'super-sub', name: 'Super-sub Splash', detail: 'Score with any rain reserve off the bench.' },
+  { id: 'interval-answers', name: 'Interval Answers', detail: 'Change shape during the half-time monsoon interval.' },
+  { id: 'command-summit', name: 'Command Summit', detail: 'Use five different team commands in one match.' },
   { id: 'monsoon-win', name: 'Monsoon Win', detail: 'Win a compressed match.' },
   { id: 'comeback-cup', name: 'Comeback Cup', detail: 'Win after trailing in the match.' },
   { id: 'table-topper', name: 'Table Topper', detail: 'Finish a fixture on top of the four-club table.' },
@@ -68,6 +76,7 @@ export function createSeasonProgression() {
 export function createMatchProgression() {
   return {
     tacticsUsed: new Set(),
+    teamMovesUsed: new Set(),
     homeGoals: 0,
     wasTrailing: false,
     trailedAtAnyPoint: false,
@@ -145,6 +154,7 @@ export function noteGoalScored(match, scorer, kickMeta, wasTrailing) {
   bumpCounter(match, 'goals');
   match.progress.homeGoals += 1;
   awardFeat(match, 'first-goal');
+  if (scorer.isSubstitute) awardFeat(match, 'super-sub');
   if (match.progress.homeGoals >= 2) awardFeat(match, 'double-deluge');
   if (match.clock >= 420) awardFeat(match, 'late-lightning');
   if ((kickMeta?.distanceToGoal ?? 0) >= 26) awardFeat(match, 'long-splash');
@@ -199,6 +209,10 @@ export function noteTacticUsed(match, side, tacticIndex) {
   if (match.progress.tacticsUsed.size >= 3) awardFeat(match, 'shape-council');
 }
 
+export function noteHalftimeTactic(match, side) {
+  if (side === 'home') awardFeat(match, 'interval-answers');
+}
+
 export function noteSprint(match, dt) {
   const total = bumpCounter(match, 'sprintSeconds', dt);
   if (total >= 8) awardFeat(match, 'sprint-torrent');
@@ -215,7 +229,7 @@ export function noteSubstitution(match, side) {
   awardFeat(match, 'fresh-legs');
 }
 
-export function noteHydrationBreak(match) {
+export function noteHalftimeBreak(match) {
   if (match.stats.home.fouls === 0) awardFeat(match, 'dry-first-half');
 }
 

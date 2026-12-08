@@ -14,8 +14,9 @@ export function steerPlayer(player, targetX, targetY, dt, urgency = 1, speedScal
   }
   const fatigue = 0.62 + clamp(player.stamina, 0, 100) / 260;
   const traction = player.slipTimer > 0 ? 0.38 : 1;
-  const maxSpeed = player.baseSpeed * fatigue * speedScale * clamp(urgency, 0.45, 1.35);
-  const accel = 24 * urgency * traction;
+  const reaction = player.feintedTimer > 0 ? 0.48 : 1;
+  const maxSpeed = player.baseSpeed * fatigue * speedScale * clamp(urgency, 0.45, 1.35) * reaction;
+  const accel = 24 * urgency * traction * reaction;
   player.vx += desired.x * accel * dt;
   player.vy += desired.y * accel * dt;
   const speed = Math.hypot(player.vx, player.vy);
@@ -119,13 +120,22 @@ export function updateTeamAI(match, team, dt) {
   if (keeper) updateGoalkeeper(match, team, keeper, dt);
 
   const userControlled = team.side === 'home' && match.userActive ? players.find((player) => player.controlled) : null;
-  const pressers = nearestToBall(players, match.ball, true).slice(0, possessionSide === opponentSide ? (TACTICS[team.tacticIndex].pressing > 1 ? 2 : 1) : 1);
+  const moves = match.teamMoves?.[team.side];
+  const trapActive = (moves?.pressureTrapTimer ?? 0) > 0 && possessionSide === opponentSide;
+  const basePressCount = possessionSide === opponentSide ? (TACTICS[team.tacticIndex].pressing > 1 ? 2 : 1) : 1;
+  const pressers = nearestToBall(players, match.ball, true).slice(0, trapActive ? 2 : basePressCount);
 
   for (const player of players) {
     if (player.role === 'GK') continue;
     if (userControlled?.id === player.id) continue;
     if (owner?.id === player.id) {
       if (team.side === 'away' || !match.userActive) decideWithBall(match, player, dt);
+      continue;
+    }
+
+    if (player.runCommand) {
+      const commandBoost = player.runCommand.type === 'overlap' ? 1.18 : 1.08;
+      steerPlayer(player, player.runCommand.targetX, player.runCommand.targetY, dt, commandBoost, 1.04 * surgeSpeedMultiplier(match, team.side));
       continue;
     }
 
@@ -140,8 +150,8 @@ export function updateTeamAI(match, team, dt) {
     if (shouldPress) {
       targetX = match.ball.x - team.attackDirection * 0.55;
       targetY = match.ball.y;
-      urgency = 1.18 * TACTICS[team.tacticIndex].pressing;
-      speedScale = 1.0;
+      urgency = 1.18 * TACTICS[team.tacticIndex].pressing * (trapActive ? 1.18 : 1);
+      speedScale = trapActive ? 1.08 : 1.0;
       if (Math.hypot(player.x - match.ball.x, player.y - match.ball.y) < 2.0 && owner?.team === opponentSide && player.tackleCooldown <= 0) {
         startTackle(match, player);
       }
@@ -161,6 +171,12 @@ export function updateTeamAI(match, team, dt) {
         urgency = 0.95;
       }
       if (player.role === 'MF') targetY += Math.sin(match.time * 0.9 + player.laneIndex * 2.4) * 4.2;
+    }
+
+    if (!shouldPress && possessionSide !== team.side && (moves?.highLineTimer ?? 0) > 0 && player.role !== 'FW') {
+      targetX += team.attackDirection * (player.role === 'DF' ? 7.2 : 3.8);
+      urgency = Math.max(urgency, 0.98);
+      speedScale = Math.max(speedScale, 1.01);
     }
 
     steerPlayer(player, targetX, targetY, dt, urgency, speedScale * surgeSpeedMultiplier(match, team.side));

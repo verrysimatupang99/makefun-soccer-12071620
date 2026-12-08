@@ -6,7 +6,7 @@ import { drawGoals, drawMarkings } from './pitchMarkings.js';
 export function drawPitchSurface(ctx, match) {
   drawTurf(ctx, match);
   drawMarkings(ctx);
-  drawGoals(ctx);
+  drawGoals(ctx, match);
 
   const frame = pitchFrame();
   ctx.strokeStyle = 'rgba(4,9,7,0.65)';
