@@ -52,8 +52,8 @@ function drawScoreboard(ctx, match) {
   ctx.roundRect(16, 8, 304, 58, 9);
   ctx.fill();
   text(ctx, UI_COPY.title, 28, 30, 21, '#f2c230', 'left', 900);
-  text(ctx, '4 CLUBS · 40 PLAYERS · 12 ACTIONS', 28, 46, 9.5, '#8fc4b7', 'left', 900);
-  text(ctx, '30 FEATS · 12 TRAITS · 6 STORM FRONTS', 28, 60, 9.5, '#82ddd2', 'left', 900);
+  text(ctx, '4 CLUBS · 44 PLAYERS · 12 ACTIONS', 28, 46, 9.5, '#8fc4b7', 'left', 900);
+  text(ctx, '34 FEATS · 12 TRAITS · 6 STORM FRONTS', 28, 60, 9.5, '#82ddd2', 'left', 900);
   text(ctx, match.userActive ? `YOU CONTROL ${home.name.toUpperCase()}` : 'LIVE ATTRACT MATCH — ANY KEY TAKES CONTROL', 965, 30, 11, match.userActive ? '#f2c230' : '#b9eee5', 'left', 900);
   text(ctx, 'ESC CLUBHOUSE · M SOUND', 965, 49, 10, '#719a8d', 'left', 800);
 }

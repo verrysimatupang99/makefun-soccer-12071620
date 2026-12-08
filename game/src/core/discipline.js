@@ -7,6 +7,7 @@ import { noteCleanTackle } from '../progression.js';
 import { noteSurgeTackle } from '../surge.js';
 import { burst, pushEvent, spawnEffect } from '../events.js';
 import { takePossession } from './possession.js';
+import { foulWinsPenalty } from './setPieces.js';
 
 export function resolveTackles(match) {
   const owner = ballOwner(match);
@@ -60,8 +61,17 @@ export function callFoul(match, tackler, victim) {
   match.soundQueue.push({ name: 'whistle', intensity: 1 });
   match.phase = 'foul';
   match.phaseTime = 0;
-  match.restart = { type: 'foul', x: victim.x, y: victim.y, team: victim.team, playerId: victim.id };
-  match.banner = { title: 'FOUL IN THE RAIN', subtitle: cardText ? 'Referee reaches for the pocket' : 'Clean-risk tackle mistimed', color: '#f2c230', age: 0, ttl: MATCH.foulPause };
+  const penalty = foulWinsPenalty(match, victim);
+  match.restart = { type: penalty ? 'penalty' : 'free-kick', x: victim.x, y: victim.y, team: victim.team, playerId: victim.id };
+  match.stats[victim.team].setPieces = (match.stats[victim.team].setPieces ?? 0) + 1;
+  if (penalty) match.stats[victim.team].penalties = (match.stats[victim.team].penalties ?? 0) + 1;
+  match.banner = {
+    title: penalty ? 'PENALTY IN THE RAIN' : 'FREE KICK IN THE RAIN',
+    subtitle: penalty ? 'Box foul — one taker, one keeper, everybody outside' : 'Direct dead ball — the wall forms in the spray',
+    color: penalty ? '#ffdf68' : '#f2c230',
+    age: 0,
+    ttl: MATCH.foulPause,
+  };
 }
 
 export function callOffside(match, receiver) {

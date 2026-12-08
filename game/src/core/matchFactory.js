@@ -86,6 +86,7 @@ export function createMatch(userClubIndex = 0, opponentClubIndex = 1, season = n
     featFlash: null,
     aim: null,
     shake: 0,
+    crowdPulse: 0,
     camera: { centerX: WORLD.width / 2, centerY: WORLD.height / 2, zoom: 1 },
     surge: { home: createSurgeState(), away: createSurgeState() },
     weather: {

@@ -6,6 +6,7 @@ import { noteGoalScored, noteOpponentGoal, noteRestartApplied } from '../progres
 import { noteSurgeGoal } from '../surge.js';
 import { burst, pushEvent } from '../events.js';
 import { takePossession } from './possession.js';
+import { arrangeSetPiece } from './setPieces.js';
 
 export function applyRestart(match) {
   const restart = match.restart;
@@ -23,6 +24,7 @@ export function applyRestart(match) {
   match.ball.vx = 0;
   match.ball.vy = 0;
   match.ball.vz = 0;
+  if (restart.type === 'penalty' || restart.type === 'free-kick') arrangeSetPiece(match, restart, player);
   takePossession(match, player);
   noteRestartApplied(match);
   match.restart = null;
@@ -38,6 +40,7 @@ export function scoreGoal(match, scoringSide) {
   else noteOpponentGoal(match);
   noteSurgeGoal(match, scoringSide);
   match.shake = Math.max(match.shake, 0.42);
+  match.crowdPulse = 1.15;
   const team = teamOf(match, scoringSide);
   match.replayEvidence = {
     pass: match.attackTrace?.pass ?? null,
@@ -45,6 +48,7 @@ export function scoreGoal(match, scoringSide) {
     goalX: match.ball.x,
     goalY: match.ball.y,
     scorerName: scorer?.name ?? team.club.short,
+    scorerId: scorer?.id ?? null,
     quality: kickMeta?.quality ?? match.attackTrace?.shot?.quality ?? null,
     age: 0,
   };

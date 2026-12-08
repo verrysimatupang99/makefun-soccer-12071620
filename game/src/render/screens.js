@@ -76,7 +76,7 @@ export function drawClubhouse(ctx, match, ui) {
 
   const chosen = CLUBS[ui.selectedClubIndex];
   panel(ctx, 122, 574, 510, 122, 0.72);
-  text(ctx, `${chosen.short} MATCHDAY SQUAD — 7 STARTERS + 3 RAIN RESERVES`, 140, 598, 12, chosen.colors.primary, 'left', 900);
+  text(ctx, `${chosen.short} MATCHDAY SQUAD — 7 STARTERS + 4 RAIN RESERVES`, 140, 598, 12, chosen.colors.primary, 'left', 900);
   chosen.squad.forEach(([name, number, role], index) => {
     const col = index % 5;
     const row = Math.floor(index / 5);
@@ -87,7 +87,7 @@ export function drawClubhouse(ctx, match, ui) {
     text(ctx, `${role} · ${traits}`, x, y + 11, 7.2, '#e8df91', 'left', 900);
   });
   text(ctx, `Bench: ${chosen.bench.map(([name, number]) => `${number} ${name.split(' ')[0]}`).join(' · ')}`, 140, 676, 8.7, '#9fc8ba', 'left', 800);
-  text(ctx, 'SYSTEMS: stamina · auto subs · keeper dives · offside-light · cards · corners/throw-ins · wet skid · traits', 140, 690, 8.2, '#f2c230', 'left', 900);
+  text(ctx, 'SYSTEMS: stamina · auto subs · keeper dives · offside-light · cards · penalties/free kicks · corners · wet skid · traits', 140, 690, 8.2, '#f2c230', 'left', 900);
 
   panel(ctx, 680, 522, 470, 88, 0.64);
   text(ctx, '6-FIXTURE STORM SLATE', 700, 545, 12, '#82ddd2', 'left', 900);
@@ -160,7 +160,8 @@ export function drawFulltime(ctx, match) {
   drawComparisonRow(ctx, 'LANES WON', match.stats.home.interceptions + match.stats.home.tackles, match.stats.away.interceptions + match.stats.away.tackles, 222, 356);
   drawComparisonRow(ctx, 'FOULS', match.stats.home.fouls, match.stats.away.fouls, 222, 381);
   drawComparisonRow(ctx, 'SAVE/BLK', `${match.stats.home.saves}/${match.stats.home.blocks ?? 0}`, `${match.stats.away.saves}/${match.stats.away.blocks ?? 0}`, 222, 406);
-  text(ctx, 'home gold · away cyan · blocks and wet first touches counted', 222, 418, 8.4, '#688f81', 'left', 800);
+  drawComparisonRow(ctx, 'SET PIECES', `${match.stats.home.setPieces ?? 0}/${match.stats.home.penalties ?? 0} PEN`, `${match.stats.away.setPieces ?? 0}/${match.stats.away.penalties ?? 0} PEN`, 222, 424);
+  text(ctx, 'home gold · away cyan · blocks, dead balls and wet first touches counted', 222, 436, 8.4, '#688f81', 'left', 800);
 
   panel(ctx, 198, 440, 390, 122, 0.66);
   text(ctx, `SEASON FEATS ${featCount(match.season)}/${FEATS.length}`, 222, 466, 12, '#f2c230', 'left', 900);

@@ -285,6 +285,28 @@ export function drawPlayerFigure(ctx, match, player) {
   }
   ctx.restore();
 
+  if (match.phase === 'goal' && match.replayEvidence?.scorerId === player.id) {
+    const wave = Math.sin(match.time * 10) * 3;
+    ctx.strokeStyle = 'rgba(255,223,104,0.92)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(p.x - r * 0.5, p.y - r * 1.2);
+    ctx.lineTo(p.x - r * 1.15 - wave, p.y - r * 2.65);
+    ctx.moveTo(p.x + r * 0.5, p.y - r * 1.2);
+    ctx.lineTo(p.x + r * 1.15 + wave, p.y - r * 2.65);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(242,194,48,${0.46 + pulse(match.time, 1.2) * 0.28})`;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + 2, r * 1.9, r * 0.72, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ffdf68';
+    ctx.font = `900 ${Math.max(9, r * 0.55)}px Trebuchet MS, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('GOAL', p.x, p.y - r * 3.1);
+  }
+
   if (player.tackleTimer > 0 || player.slipTimer > 0 || player.diveTimer > 0) {
     ctx.strokeStyle = player.slipTimer > 0 ? 'rgba(130,221,210,0.9)' : 'rgba(190,244,235,0.85)';
     ctx.lineWidth = 2.2;

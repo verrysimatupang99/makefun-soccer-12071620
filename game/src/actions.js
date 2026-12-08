@@ -114,6 +114,7 @@ function releaseBall(match, player, targetX, targetY, speed, lift, type, target 
     distanceToGoal: Math.hypot(player.x - attackingGoalX(teamOf(match, player.team)), player.y - WORLD.height / 2),
     quality,
     errorDegrees: direction.errorDegrees,
+    setPieceType: match.setPiece?.type ?? null,
   };
   if (type === 'shot') {
     match.attackTrace = {

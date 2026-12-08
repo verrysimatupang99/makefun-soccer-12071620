@@ -84,22 +84,22 @@ const cobraSquad = [
   ['Ario Pramudya', 1, 'GK'], ['Teuku Rasyid', 4, 'DF'], ['Bima Lestari', 5, 'DF'],
   ['Cakra Wibowo', 8, 'MF'], ['Danu Mahardika', 10, 'MF'], ['Fajar Nugraha', 9, 'FW'], ['Galen Saputra', 11, 'FW'],
 ];
-const cobraBench = [['Rafi Ananda', 14, 'MF'], ['Iqbal Ramadhan', 17, 'FW'], ['Zaki Firmansyah', 3, 'DF']];
+const cobraBench = [['Rafi Ananda', 14, 'MF'], ['Iqbal Ramadhan', 17, 'FW'], ['Zaki Firmansyah', 3, 'DF'], ['Harto Nauli', 20, 'MF']];
 const tigerSquad = [
   ['Mizan Hidayat', 1, 'GK'], ['Raka Widura', 2, 'DF'], ['Sena Mahesa', 6, 'DF'],
   ['Ilham Sutejo', 7, 'MF'], ['Yuda Kencana', 10, 'MF'], ['Arga Wiratama', 9, 'FW'], ['Raden Baskara', 19, 'FW'],
 ];
-const tigerBench = [['Fariz Mahendra', 15, 'MF'], ['Nanda Prakoso', 18, 'FW'], ['Omar Husein', 13, 'DF']];
+const tigerBench = [['Fariz Mahendra', 15, 'MF'], ['Nanda Prakoso', 18, 'FW'], ['Omar Husein', 13, 'DF'], ['Bagas Ronggo', 21, 'MF']];
 const hornbillSquad = [
   ['Salleh Kadir', 1, 'GK'], ['Dewan Razak', 3, 'DF'], ['Hafiz Lanang', 5, 'DF'],
   ['Zul Marina', 8, 'MF'], ['Kamal Roslan', 11, 'MF'], ['Azhar Nordin', 9, 'FW'], ['Rizal Daud', 20, 'FW'],
 ];
-const hornbillBench = [['Badrul Amin', 16, 'MF'], ['Hairi Zain', 7, 'FW'], ['Wan Iskandar', 12, 'DF']];
+const hornbillBench = [['Badrul Amin', 16, 'MF'], ['Hairi Zain', 7, 'FW'], ['Wan Iskandar', 12, 'DF'], ['Aiman Syah', 18, 'FW']];
 const paddySquad = [
   ['Chai Boonmee', 1, 'GK'], ['Kiet Somsri', 4, 'DF'], ['Anan Thongdee', 6, 'DF'],
   ['Lek Chaiyaporn', 8, 'MF'], ['Phan Srisai', 10, 'MF'], ['Nok Rattana', 9, 'FW'], ['Mek Arunee', 21, 'FW'],
 ];
-const paddyBench = [['Tan Chonlathip', 14, 'MF'], ['Vee Suthat', 17, 'FW'], ['Sombat Chai', 13, 'DF']];
+const paddyBench = [['Tan Chonlathip', 14, 'MF'], ['Vee Suthat', 17, 'FW'], ['Sombat Chai', 13, 'DF'], ['Krit Buree', 16, 'MF']];
 
 export const CLUBS = Object.freeze([
   {
@@ -264,6 +264,6 @@ export const ROLE_BASE = Object.freeze({
 
 export const UI_COPY = Object.freeze({
   title: 'MONSOON LIGA',
-  strap: '4 clubs · 40 players · 12 actions · 30 feats · 12 traits · 6 storm fronts · 8:00 matches',
+  strap: '4 clubs · 44 players · 12 actions · 34 feats · 12 traits · 6 storm fronts · 8:00 matches',
   instruction: 'First touch takes control. Escape opens clubhouse.',
 });

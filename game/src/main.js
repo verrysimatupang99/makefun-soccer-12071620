@@ -1,9 +1,8 @@
+import { arrangeAttractAttack, createMatch, createNextFixture, createSeason, exposeDebug, updateMatch } from './simulation.js';
 import { renderGame } from './render/scene.js';
 import { hitTestClubhouse } from './render/screens.js';
 import { InputController } from './input.js';
 import { Soundboard } from './audio.js';
-import './ai.js';
-import { arrangeAttractAttack, createMatch, createNextFixture, createSeason, exposeDebug, updateMatch } from './simulation.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d', { alpha: false });

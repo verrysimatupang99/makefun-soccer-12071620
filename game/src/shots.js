@@ -3,6 +3,7 @@ import { arrangeAttractAttack, resetForKickoff } from './simulation.js';
 import { goalkeeper } from './teams.js';
 import { pushEvent } from './events.js';
 import { awardFeat } from './progression.js';
+import { arrangeSetPiece } from './core/setPieces.js';
 
 function applyFront(match, index) {
   const front = WEATHER_FRONTS[index % WEATHER_FRONTS.length];
@@ -280,6 +281,29 @@ function stageCoverAction(match) {
   );
 }
 
+function arrangeFreeKickScene(match) {
+  arrangeMidfield(match);
+  const taker = match.players.find((player) => player.team === 'home' && player.role === 'MF' && player.number === 10)
+    ?? match.players.find((player) => player.team === 'home' && player.role !== 'GK');
+  const restart = { type: 'free-kick', x: 78.5, y: 33.5, team: 'home', playerId: taker.id };
+  arrangeSetPiece(match, restart, taker);
+  match.ball.owner = taker.id;
+  match.ball.lastTouch = taker.id;
+  match.ball.lastTouchTeam = 'home';
+  match.clock = 423;
+  match.score.home = 1;
+  match.score.away = 1;
+  match.shotCharge = 0.52;
+  match.camera.zoom = 1;
+  match.camera.centerX = WORLD.width / 2;
+  match.camera.centerY = WORLD.height / 2;
+  match.surge.home.meter = 76;
+  match.stats.home.setPieces = 2;
+  match.stats.away.setPieces = 1;
+  seedProgression(match, ['first-touch', 'ten-passes', 'canal-thread', 'dead-ball-call']);
+  pushEvent(match, 'Direct free kick — wall of three, K drives or F bends over it', 'lane', 99);
+}
+
 export function applyShotScenario(match, shot) {
   if (!shot) return { clubhouseOpen: false };
   if (shot === 'cover') {
@@ -287,6 +311,8 @@ export function applyShotScenario(match, shot) {
     seedProgression(match, ['first-touch', 'ten-passes', 'canal-thread', 'sprint-torrent', 'clean-strip', 'shape-council', 'surge-caller']);
     pushEvent(match, 'Surge live — E threads the runner or K rips the shot', 'lane', 99);
     match.weather.time = 8.4;
+  } else if (shot === 'setpiece') {
+    arrangeFreeKickScene(match);
   } else if (shot === 'midfield') {
     arrangeMidfield(match);
   } else if (shot === 'selection') {
@@ -300,6 +326,7 @@ export function applyShotScenario(match, shot) {
     match.phase = 'goal';
     match.phaseTime = 0.65;
     match.banner = { title: 'GOAL — COB', subtitle: 'The flooded net ripples gold', color: '#f2c230', age: 0.5, ttl: MATCH.goalPause };
+    match.crowdPulse = 1.05;
     match.ball.owner = null;
     match.ball.x = WORLD.width + 1.1;
     match.ball.y = WORLD.height / 2 - 2;
@@ -312,6 +339,7 @@ export function applyShotScenario(match, shot) {
       goalX: WORLD.width + 1.1,
       goalY: WORLD.height / 2 - 2,
       scorerName: 'Fajar Nugraha',
+      scorerId: match.players.find((player) => player.team === 'home' && player.name === 'Fajar Nugraha')?.id ?? null,
       quality: { percent: 58 },
       age: 0.65,
     };

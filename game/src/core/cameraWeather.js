@@ -29,4 +29,5 @@ export function updateWeather(match, dt) {
   }
   match.weather.lightning = Math.max(0, match.weather.lightning - dt * 0.7);
   match.shake = Math.max(0, match.shake - dt * 1.8);
+  match.crowdPulse = Math.max(0, (match.crowdPulse ?? 0) - dt * 0.46);
 }

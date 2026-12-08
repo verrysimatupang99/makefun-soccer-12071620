@@ -1,4 +1,7 @@
+import { updateSetPiece } from './setPieces.js';
+
 export function updateCooldowns(match, dt) {
+  updateSetPiece(match, dt);
   for (const player of match.players) {
     player.tackleCooldown = Math.max(0, player.tackleCooldown - dt);
     player.passCooldown = Math.max(0, player.passCooldown - dt);

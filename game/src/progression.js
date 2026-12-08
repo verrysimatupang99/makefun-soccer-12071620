@@ -28,6 +28,10 @@ export const FEATS = Object.freeze([
   { id: 'dry-first-half', name: 'Dry First Half', detail: 'Reach hydration without conceding a foul.' },
   { id: 'lane-discipline', name: 'Lane Discipline', detail: 'Complete three onside through balls.' },
   { id: 'quick-restart', name: 'Quick Restart', detail: 'Complete a pass immediately after a whistle restart.' },
+  { id: 'dead-ball-call', name: 'Dead-ball Call', detail: 'Win a direct free kick or penalty in the rain.' },
+  { id: 'penalty-ice', name: 'Penalty Ice', detail: 'Score from the monsoon penalty spot.' },
+  { id: 'wall-curler', name: 'Wall Curler', detail: 'Score a direct free kick over the wet wall.' },
+  { id: 'set-piece-double', name: 'Dead-ball Double', detail: 'Score twice from set pieces across the season.' },
   { id: 'monsoon-win', name: 'Monsoon Win', detail: 'Win a compressed match.' },
   { id: 'comeback-cup', name: 'Comeback Cup', detail: 'Win after trailing in the match.' },
   { id: 'table-topper', name: 'Table Topper', detail: 'Finish a fixture on top of the four-club table.' },
@@ -56,6 +60,7 @@ export function createSeasonProgression() {
       surgeGoals: 0,
       cushionedReceptions: 0,
       shotBlocks: 0,
+      setPieceGoals: 0,
     },
   };
 }
@@ -143,6 +148,12 @@ export function noteGoalScored(match, scorer, kickMeta, wasTrailing) {
   if (match.progress.homeGoals >= 2) awardFeat(match, 'double-deluge');
   if (match.clock >= 420) awardFeat(match, 'late-lightning');
   if ((kickMeta?.distanceToGoal ?? 0) >= 26) awardFeat(match, 'long-splash');
+  if (kickMeta?.setPieceType === 'penalty') awardFeat(match, 'penalty-ice');
+  if (kickMeta?.setPieceType === 'free-kick') awardFeat(match, 'wall-curler');
+  if (kickMeta?.setPieceType) {
+    const count = bumpCounter(match, 'setPieceGoals');
+    if (count >= 2) awardFeat(match, 'set-piece-double');
+  }
   if (wasTrailing) awardFeat(match, 'equalizer');
 }
 
