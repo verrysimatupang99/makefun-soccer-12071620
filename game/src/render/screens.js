@@ -156,8 +156,8 @@ export function drawFulltime(ctx, match) {
   panel(ctx, 198, 246, 390, 178, 0.72);
   text(ctx, 'MATCH SYSTEMS THAT FIRED', 222, 276, 14, '#f2c230', 'left', 900);
   drawComparisonRow(ctx, 'SHOTS', match.stats.home.shots, match.stats.away.shots, 222, 306);
-  drawComparisonRow(ctx, 'PASSES', match.stats.home.passes, match.stats.away.passes, 222, 331);
-  drawComparisonRow(ctx, 'TACKLES', match.stats.home.tackles, match.stats.away.tackles, 222, 356);
+  drawComparisonRow(ctx, 'PASS %', Math.round((match.stats.home.passesCompleted / Math.max(1, match.stats.home.passes)) * 100), Math.round((match.stats.away.passesCompleted / Math.max(1, match.stats.away.passes)) * 100), 222, 331);
+  drawComparisonRow(ctx, 'LANES WON', match.stats.home.interceptions + match.stats.home.tackles, match.stats.away.interceptions + match.stats.away.tackles, 222, 356);
   drawComparisonRow(ctx, 'FOULS', match.stats.home.fouls, match.stats.away.fouls, 222, 381);
   drawComparisonRow(ctx, 'SAVES', match.stats.home.saves, match.stats.away.saves, 222, 406);
   text(ctx, 'home gold · away cyan', 222, 418, 9, '#688f81', 'left', 800);

@@ -3,6 +3,7 @@ import { clamp, orientedX, pulse } from '../math.js';
 import { attackingGoalX, ballOwner, selectedPlayer, teamOf } from '../actions.js';
 import { activePlayers } from '../teams.js';
 import { traitLabels } from '../traits.js';
+import { calculateShotWindow } from '../quality.js';
 import { worldToScreen } from './projection.js';
 
 function labelPill(ctx, text, x, y, color, size = 10) {
@@ -21,30 +22,7 @@ function labelPill(ctx, text, x, y, color, size = 10) {
   return width;
 }
 
-export function calculateShotWindow(match, player) {
-  const team = teamOf(match, player.team);
-  const goalX = attackingGoalX(team);
-  const distance = Math.max(4, Math.abs(goalX - player.x));
-  const centerOffset = Math.abs(player.y - WORLD.height / 2) / (WORLD.height / 2);
-  const distanceScore = clamp(1 - (distance - 9) / 38, 0, 1);
-  const angleScore = clamp(1 - centerOffset * 0.66, 0, 1);
-  const defending = teamOf(match, player.team === 'home' ? 'away' : 'home');
-  const keeper = defending.players.find((candidate) => candidate.role === 'GK' && candidate.active && !candidate.redCard);
-  const keeperShadow = keeper ? clamp(1 - Math.abs(keeper.y - player.y) / 15, 0, 1) * 0.18 : 0;
-  const closeBodies = activePlayers(defending)
-    .filter((candidate) => candidate.role !== 'GK' && Math.hypot(candidate.x - player.x, candidate.y - player.y) < 7)
-    .length;
-  const bodyPenalty = Math.min(0.18, closeBodies * 0.055);
-  const score = clamp(distanceScore * 0.58 + angleScore * 0.38 - keeperShadow - bodyPenalty + 0.08, 0.04, 0.96);
-  return {
-    score,
-    percent: Math.round(score * 100),
-    goalX,
-    topY: WORLD.height / 2 - WORLD.goalWidth / 2,
-    bottomY: WORLD.height / 2 + WORLD.goalWidth / 2,
-    distance,
-  };
-}
+export { calculateShotWindow };
 
 function drawShotWindow(ctx, match) {
   const owner = ballOwner(match);
@@ -179,7 +157,7 @@ function drawFeatFlash(ctx, match) {
   ctx.save();
   ctx.globalAlpha = clamp(1 - Math.max(0, t - 0.72) / 0.28, 0, 1);
   const y = 132 - Math.sin(t * Math.PI) * 8;
-  labelPill(ctx, `FEAT ${unlocked}/24 — ${flash.title.toUpperCase()}`, 640, y, '#f2c230', 14);
+  labelPill(ctx, `FEAT ${unlocked}/26 — ${flash.title.toUpperCase()}`, 640, y, '#f2c230', 14);
   ctx.restore();
 }
 

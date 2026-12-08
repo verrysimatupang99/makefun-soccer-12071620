@@ -1,6 +1,6 @@
 # Monsoon Liga
 
-**Monsoon Liga is an original rain-soaked arcade football game: 4 fictional Southeast Asian community clubs, 40 named players, 12 tactical actions, 12 player traits, 24 season feats, 6 distinct storm fronts, and a 6-fixture season of compressed 8-minute canvas matches.**
+**Monsoon Liga is an original rain-soaked arcade football game: 4 fictional Southeast Asian community clubs, 40 named players, 12 tactical actions, 12 player traits, 26 season feats, 6 distinct storm fronts, and a 6-fixture season of compressed 8-minute canvas matches.**
 
 [![make.fun · best-soccer-game-20261207-1600](https://make.fun/badge/best-soccer-game-20261207-1600.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 [![rank](https://make.fun/badge/best-soccer-game-20261207-1600/verrysimatupang99/makefun-soccer-12071620/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
@@ -14,11 +14,14 @@ Open `game/index.html` in a browser. No build step, install step, or network-loa
 - Pass with **J**, **X**, or a **left click**; charge a shot by holding **K**, **C**, or the **right mouse button**.
 - Slide tackle with **L** or **V**, switch player with **Q** or a click while defending, through ball with **E**, cross with **F**, keeper rush with **R**.
 - Choose **Monsoon Press**, **Canal Passing**, or **Low-Tide Block** with **1/2/3**.
+- Fill the monsoon meter through possession, lanes, saves and clean tackles; press **Space** when it is full for a chained team surge.
 - Open the clubhouse with **Esc**; mute/unmute procedural rain-and-crowd audio with **M**.
 
 ## Systems in the season
 
 The simulation includes seven starters and three rain reserves per club, trait-modified speed/passing/shooting/tackling/keeping, stamina drain and recovery, sprint cost, automatic substitutions, wet-ball skid and inertia, puddle hydroplaning, tactical team shapes, goalkeeper positioning and distribution, fouls, yellow/red cards, offside-light lanes, a hydration break, immediate restarts after goals, broadcast zoom with a full-pitch minimap, six weather fronts that alter wind/skidding/slipping/stamina/lightning, season-long feat progression, and a complete four-club league table.
+
+The readable-match layer is deliberate: live passing-lane percentages, shot-window percentages, foul-risk warnings, interception/completion verdicts, a chained monsoon surge meter, goal replay evidence lines, quantified match statistics, persistent season feats, and outcome screens that show exactly why the last move succeeded or failed.
 
 ## Entry layout
 

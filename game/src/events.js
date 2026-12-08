@@ -21,6 +21,7 @@ export function spawnEffect(match, type, x, y, options = {}) {
     vx: options.vx ?? 0,
     vy: options.vy ?? 0,
     text: options.text ?? '',
+    detail: options.detail ?? '',
   });
   if (match.effects.length > 90) match.effects.splice(0, match.effects.length - 90);
 }

@@ -3,6 +3,7 @@ import { absoluteX, clamp, normalize, orientedX } from './math.js';
 import { activePlayers, goalkeeper } from './teams.js';
 import { ballOwner, choosePassTarget, opponentsOf, ownGoalX, performPass, performShoot, startTackle, teamOf } from './actions.js';
 import { recoveryUrgencyBonusFor } from './traits.js';
+import { surgeSpeedMultiplier } from './surge.js';
 
 export function steerPlayer(player, targetX, targetY, dt, urgency = 1, speedScale = 1) {
   const desired = normalize(targetX - player.x, targetY - player.y);
@@ -69,7 +70,7 @@ function updateGoalkeeper(match, team, keeper, dt) {
   const targetX = clamp(ownX + team.attackDirection * advance, Math.min(ownX, ownX + team.attackDirection * 11), Math.max(ownX, ownX + team.attackDirection * 11));
   const lateral = clamp((match.ball.y - WORLD.height / 2) * 0.62, -WORLD.goalWidth * 0.42, WORLD.goalWidth * 0.42);
   const targetY = WORLD.height / 2 + lateral;
-  steerPlayer(keeper, targetX, targetY, dt, rush ? 1.18 : 0.72, rush ? 1.0 : 0.76);
+  steerPlayer(keeper, targetX, targetY, dt, rush ? 1.18 : 0.72, (rush ? 1.0 : 0.76) * surgeSpeedMultiplier(match, team.side));
   if (match.ball.owner === keeper.id) {
     team.aiDecisionTimer -= dt;
     if (team.aiDecisionTimer <= 0) {
@@ -162,7 +163,7 @@ export function updateTeamAI(match, team, dt) {
       if (player.role === 'MF') targetY += Math.sin(match.time * 0.9 + player.laneIndex * 2.4) * 4.2;
     }
 
-    steerPlayer(player, targetX, targetY, dt, urgency, speedScale);
+    steerPlayer(player, targetX, targetY, dt, urgency, speedScale * surgeSpeedMultiplier(match, team.side));
   }
 }
 

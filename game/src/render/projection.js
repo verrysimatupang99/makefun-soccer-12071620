@@ -8,7 +8,7 @@ const camera = {
 };
 
 export function setMatchCamera(centerX, centerY, zoom = 1) {
-  camera.zoom = clamp(zoom, 1, 1.55);
+  camera.zoom = clamp(zoom, 1, 2.05);
   const visibleWidth = WORLD.width / camera.zoom;
   const visibleHeight = WORLD.height / camera.zoom;
   camera.centerX = clamp(centerX, visibleWidth / 2, WORLD.width - visibleWidth / 2);

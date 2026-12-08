@@ -56,6 +56,8 @@ export function createTeamState(clubIndex, side, tacticIndex = 1) {
       aiWait: 0,
       slideX: 0,
       slideY: 0,
+      diveTimer: 0,
+      diveDirection: 1,
       isSubstitute: false,
       touches: 0,
     };

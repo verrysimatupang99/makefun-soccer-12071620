@@ -17,6 +17,8 @@ export const FEATS = Object.freeze([
   { id: 'keeper-rush-call', name: 'Keeper Rush Call', detail: 'Send your keeper to close the lane.' },
   { id: 'shape-council', name: 'Shape Council', detail: 'Use all three tactical presets in one match.' },
   { id: 'sprint-torrent', name: 'Sprint Torrent', detail: 'Sprint for eight seconds across the season.' },
+  { id: 'surge-caller', name: 'Surge Caller', detail: 'Spend a full monsoon surge at the right moment.' },
+  { id: 'surge-goal', name: 'Floodlight Surge Goal', detail: 'Score while monsoon surge is active.' },
   { id: 'hydroplane-recovery', name: 'Hydroplane Recovery', detail: 'Regain the ball shortly after a hydroplane.' },
   { id: 'fresh-legs', name: 'Fresh Legs', detail: 'Bring on a rain reserve.' },
   { id: 'dry-first-half', name: 'Dry First Half', detail: 'Reach hydration without conceding a foul.' },
@@ -46,6 +48,8 @@ export function createSeasonProgression() {
       substitutions: 0,
       keeperRushes: 0,
       quickRestartPasses: 0,
+      surgeActivations: 0,
+      surgeGoals: 0,
     },
   };
 }

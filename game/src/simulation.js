@@ -42,9 +42,20 @@ import {
 } from './actions.js';
 import { updateAI, steerPlayer } from './ai.js';
 import { burst, pushEvent, spawnEffect, updateEvents } from './events.js';
+import {
+  createSurgeState,
+  notePossessionSurge,
+  noteSurgeGoal,
+  noteSurgeSave,
+  noteSurgeTackle,
+  surgeSpeedMultiplier,
+  tryActivateSurge,
+  updateSurge,
+} from './surge.js';
+import { outcomeVerdict } from './diagnostics.js';
 
 function emptyStats() {
-  return { shots: 0, passes: 0, tackles: 0, fouls: 0, saves: 0, yellow: 0, red: 0 };
+  return { shots: 0, passes: 0, passesCompleted: 0, interceptions: 0, tackles: 0, fouls: 0, saves: 0, yellow: 0, red: 0 };
 }
 
 function createBall() {
@@ -106,6 +117,8 @@ export function createMatch(userClubIndex = 0, opponentClubIndex = 1, season = n
     effects: [],
     soundQueue: [],
     passLane: null,
+    attackTrace: null,
+    replayEvidence: null,
     shotFlash: null,
     tacticFlash: null,
     banner: null,
@@ -121,6 +134,7 @@ export function createMatch(userClubIndex = 0, opponentClubIndex = 1, season = n
     aim: null,
     shake: 0,
     camera: { centerX: WORLD.width / 2, centerY: WORLD.height / 2, zoom: 1 },
+    surge: { home: createSurgeState(), away: createSurgeState() },
     weather: {
       frontId: front.id,
       frontName: front.name,
@@ -249,6 +263,9 @@ export function arrangeAttractAttack(match) {
   );
   match.weather.base = 1.35;
   match.weather.intensity = 1.35;
+  match.camera.zoom = 1.82;
+  match.camera.centerX = 84;
+  match.camera.centerY = 35;
 }
 
 function updateCooldowns(match, dt) {
@@ -259,6 +276,7 @@ function updateCooldowns(match, dt) {
     player.foulCooldown = Math.max(0, player.foulCooldown - dt);
     if (player.tackleTimer > 0) player.tackleTimer = Math.max(0, player.tackleTimer - dt);
     if (player.slipTimer > 0) player.slipTimer = Math.max(0, player.slipTimer - dt);
+    if (player.diveTimer > 0) player.diveTimer = Math.max(0, player.diveTimer - dt);
   }
   if (match.passLane) {
     match.passLane.age += dt;
@@ -308,7 +326,7 @@ function handleUserActions(match, input, dt) {
   const sprinting = input.anyDown('ShiftLeft', 'ShiftRight') && player.stamina > 3;
   if (axis.active) {
     const fatigue = 0.62 + clamp(player.stamina, 0, 100) / 260;
-    const maxSpeed = player.baseSpeed * fatigue * (sprinting ? 1.38 : 1.0);
+    const maxSpeed = player.baseSpeed * fatigue * (sprinting ? 1.38 : 1.0) * surgeSpeedMultiplier(match, player.team);
     const traction = player.slipTimer > 0 ? 0.34 : 1;
     player.vx += axis.x * 34 * traction * dt;
     player.vy += axis.y * 34 * traction * dt;
@@ -333,6 +351,7 @@ function handleUserActions(match, input, dt) {
     triggerKeeperRush(match, 'home');
     noteKeeperRush(match, 'home');
   }
+  if (input.anyPressed('Space')) tryActivateSurge(match, 'home');
   if (input.anyPressed('KeyL', 'KeyV')) {
     if (startTackle(match, player)) match.stats.home.tackles += 1;
   }
@@ -416,6 +435,7 @@ function integratePlayers(match, dt) {
 }
 
 function takePossession(match, player) {
+  const priorPass = match.ball.lastPass ? { ...match.ball.lastPass } : null;
   const completedPass = match.ball.lastPass?.targetId === player.id && !match.ball.lastPass.received
     ? { ...match.ball.lastPass }
     : null;
@@ -430,7 +450,20 @@ function takePossession(match, player) {
   player.touches = (player.touches ?? 0) + 1;
   finishOffsideIfNeeded(match, player);
   noteUserPossession(match, player);
-  if (completedPass) noteCompletedPass(match, player, completedPass);
+  notePossessionSurge(match, player, completedPass, priorPass);
+  if (completedPass) {
+    match.stats[player.team].passesCompleted += 1;
+    if (completedPass.quality) {
+      outcomeVerdict(match, player.x, player.y, `LANE COMPLETE ${completedPass.quality.percent}%`, 'passing evidence confirmed', '#8be28b');
+    }
+    noteCompletedPass(match, player, completedPass);
+  } else if (priorPass?.quality) {
+    const passer = match.players.find((candidate) => candidate.id === priorPass.passerId);
+    if (passer && passer.team !== player.team) {
+      match.stats[player.team].interceptions += 1;
+      outcomeVerdict(match, player.x, player.y, `INTERCEPTED ${100 - priorPass.quality.percent}%`, 'passing lane punished', '#ff8d64');
+    }
+  }
   if (player.team === 'home') {
     for (const candidate of match.players) {
       candidate.selected = candidate.id === player.id;
@@ -484,6 +517,9 @@ function tryKeeperIntervention(match) {
     const catchChance = clamp(0.72 + keeperQuality * 0.25 + keeperCatchBonusFor(keeper) - shotSpeed * 0.012, 0.18, 0.9);
     match.stats[side].saves += 1;
     noteSave(match, keeper);
+    noteSurgeSave(match, keeper);
+    keeper.diveTimer = 0.62;
+    keeper.diveDirection = Math.sign(match.ball.y - keeper.y) || (match.rng() > 0.5 ? 1 : -1);
     burst(match, keeper.x, keeper.y, team.club.colors.primary, 10, 5, 0.55);
     spawnEffect(match, 'savetext', keeper.x, keeper.y - 1.5, { text: 'SAVE', color: '#f7f1c7', life: 0.75, size: 1.1 });
     match.soundQueue.push({ name: 'save', intensity: 1 });
@@ -583,6 +619,7 @@ function resolveTackles(match) {
     } else {
       takePossession(match, tackler);
       noteCleanTackle(match, tackler);
+      noteSurgeTackle(match, tackler);
       pushEvent(match, `${tackler.name} wins a clean wet-pitch strip`, 'tackle');
       burst(match, owner.x, owner.y, '#b8eee5', 9, 4.2, 0.5);
     }
@@ -657,8 +694,18 @@ function scoreGoal(match, scoringSide) {
   match.score[scoringSide] += 1;
   if (scoringSide === 'home') noteGoalScored(match, scorer, kickMeta, wasTrailing);
   else noteOpponentGoal(match);
+  noteSurgeGoal(match, scoringSide);
   match.shake = Math.max(match.shake, 0.42);
   const team = teamOf(match, scoringSide);
+  match.replayEvidence = {
+    pass: match.attackTrace?.pass ?? null,
+    shot: match.attackTrace?.shot ?? null,
+    goalX: match.ball.x,
+    goalY: match.ball.y,
+    scorerName: scorer?.name ?? team.club.short,
+    quality: kickMeta?.quality ?? match.attackTrace?.shot?.quality ?? null,
+    age: 0,
+  };
   match.phase = 'goal';
   match.phaseTime = 0;
   match.kickoffTeam = scoringSide === 'home' ? 'away' : 'home';
@@ -860,11 +907,11 @@ function updateTacticalCamera(match, dt) {
   }
   const ball = match.ball;
   const endZoneDistance = Math.min(ball.x, WORLD.width - ball.x);
-  const targetZoom = endZoneDistance < 34 ? 1.5 : 1;
+  const targetZoom = endZoneDistance < 31 ? 1.9 : endZoneDistance < 42 ? 1.35 : 1;
   const goalSide = ball.x >= WORLD.width / 2 ? 1 : -1;
-  const targetX = ball.x + goalSide * (targetZoom > 1 ? 5.5 : 0);
-  const targetY = ball.y;
-  const ease = clamp(dt * (targetZoom > match.camera.zoom ? 4.8 : 2.6), 0, 1);
+  const targetX = ball.x + goalSide * (targetZoom > 1.5 ? 4.5 : targetZoom > 1 ? 2.5 : 0);
+  const targetY = ball.y * 0.92 + (WORLD.height / 2) * 0.08;
+  const ease = clamp(dt * (targetZoom > match.camera.zoom ? 5.4 : 2.8), 0, 1);
   match.camera.zoom += (targetZoom - match.camera.zoom) * ease;
   match.camera.centerX += (targetX - match.camera.centerX) * ease;
   match.camera.centerY += (targetY - match.camera.centerY) * ease;
@@ -885,9 +932,10 @@ export function updateMatch(match, input, dt) {
   const step = clamp(dt, 0, 0.05);
   match.time += step;
   updateWeather(match, step);
-  updateTacticalCamera(match, step);
+  if (!match.directorLock) updateTacticalCamera(match, step);
   updateEvents(match, step);
   updateProgressionTimers(match, step);
+  updateSurge(match, step);
 
   if (match.directorLock) {
     for (const point of match.ball.trail) point.age += step;
@@ -898,6 +946,7 @@ export function updateMatch(match, input, dt) {
   if (match.phase === 'live') {
     if (match.userActive) handleUserActions(match, input, step);
     updateAI(match, step);
+    if (match.surge.away.meter >= 88 && match.ball.x < 62) tryActivateSurge(match, 'away');
     integratePlayers(match, step);
     updateOwnedBall(match, step);
     updateFreeBall(match, step);
@@ -923,5 +972,7 @@ export function exposeDebug(match) {
     owner: ballOwner(match)?.name ?? 'free',
     selected: selected ? { name: selected.name, x: selected.x, y: selected.y, stamina: selected.stamina } : null,
     ball: { x: match.ball.x, y: match.ball.y, z: match.ball.z },
+    surge: { meter: Math.round(match.surge.home.meter), active: Number(match.surge.home.active.toFixed(2)), chain: match.surge.home.chain },
+    stats: { ...match.stats.home },
   };
 }

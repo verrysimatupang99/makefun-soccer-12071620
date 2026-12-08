@@ -1,8 +1,9 @@
 import { ACTION_LIST, MATCH, SEASON_FIXTURES, TACTICS, UI_COPY, WORLD } from '../config.js';
 import { clamp, formatClock, pulse } from '../math.js';
 import { ballOwner, selectedPlayer } from '../actions.js';
-import { featCount } from '../progression.js';
+import { FEATS, featCount } from '../progression.js';
 import { traitLabels } from '../traits.js';
+import { surgeIsActive } from '../surge.js';
 import { drawClubCrest, panel } from './branding.js';
 
 function text(ctx, value, x, y, size, color, align = 'left', weight = 800) {
@@ -51,7 +52,7 @@ function drawScoreboard(ctx, match) {
   ctx.fill();
   text(ctx, UI_COPY.title, 28, 30, 21, '#f2c230', 'left', 900);
   text(ctx, '4 CLUBS · 40 PLAYERS · 12 ACTIONS', 28, 46, 9.5, '#8fc4b7', 'left', 900);
-  text(ctx, '24 FEATS · 12 TRAITS · 6 STORM FRONTS', 28, 60, 9.5, '#82ddd2', 'left', 900);
+  text(ctx, '26 FEATS · 12 TRAITS · 6 STORM FRONTS', 28, 60, 9.5, '#82ddd2', 'left', 900);
   text(ctx, match.userActive ? `YOU CONTROL ${home.name.toUpperCase()}` : 'LIVE ATTRACT MATCH — ANY KEY TAKES CONTROL', 965, 30, 11, match.userActive ? '#f2c230' : '#b9eee5', 'left', 900);
   text(ctx, 'ESC CLUBHOUSE · M SOUND', 965, 49, 10, '#719a8d', 'left', 800);
 }
@@ -83,6 +84,21 @@ function drawActionGrid(ctx, match) {
   }
 }
 
+function drawSurgeMeter(ctx, match, x, y, width = 88, labelSize = 8.5) {
+  const surge = match.surge?.home;
+  const active = surgeIsActive(match, 'home');
+  const meter = clamp((surge?.meter ?? 0) / 100, 0, 1);
+  const fill = active ? clamp((surge?.active ?? 0) / 4.8, 0, 1) : meter;
+  ctx.fillStyle = 'rgba(3,10,8,0.9)';
+  ctx.fillRect(x, y, width, 8);
+  ctx.fillStyle = active ? '#f6d56a' : meter >= 0.7 ? '#f2c230' : '#82ddd2';
+  ctx.fillRect(x, y, width * fill, 8);
+  ctx.strokeStyle = active ? '#fff1a8' : 'rgba(130,221,210,0.34)';
+  ctx.strokeRect(x, y, width, 8);
+  const label = active ? `SURGE ${(surge?.active ?? 0).toFixed(1)}s` : meter >= 0.7 ? 'SPACE SURGE READY' : `SURGE ${Math.round(surge?.meter ?? 0)}%`;
+  text(ctx, label, x, y + 19, labelSize, active ? '#f6d56a' : meter >= 0.7 ? '#f2c230' : '#82ddd2', 'left', 900);
+}
+
 function drawPlayerPanel(ctx, match) {
   const x = 456;
   const y = 729;
@@ -110,24 +126,25 @@ function drawPlayerPanel(ctx, match) {
   ctx.strokeRect(bx, by, bw, 8);
   text(ctx, `STAMINA ${Math.round(player.stamina)}`, bx + bw + 8, by + 8, 9, staminaColor, 'left', 900);
 
+  const sx = x + 262;
   if (match.shotCharge > 0) {
-    const cx = x + 262;
-    const cy = y + 20;
+    const cy = y + 10;
     ctx.fillStyle = 'rgba(3,10,8,0.9)';
-    ctx.fillRect(cx, cy, 88, 10);
+    ctx.fillRect(sx, cy, 88, 8);
     ctx.fillStyle = '#ffdf68';
-    ctx.fillRect(cx, cy, 88 * match.shotCharge, 10);
+    ctx.fillRect(sx, cy, 88 * match.shotCharge, 8);
     ctx.strokeStyle = '#fff1a8';
-    ctx.strokeRect(cx, cy, 88, 10);
-    text(ctx, 'SHOT', cx, cy + 25, 9, '#ffdf68', 'left', 900);
+    ctx.strokeRect(sx, cy, 88, 8);
+    text(ctx, `SHOT CHARGE ${Math.round(match.shotCharge * 100)}%`, sx, cy + 19, 8.5, '#ffdf68', 'left', 900);
+    drawSurgeMeter(ctx, match, sx, y + 35, 88, 7.8);
   } else {
     const owner = ballOwner(match);
+    drawSurgeMeter(ctx, match, sx, y + 10, 88, 8.2);
     const risk = TACTICS[match.teams.home.tacticIndex].risk + (owner && owner.team !== 'home' ? 0.12 : 0);
     const riskLabel = risk > 0.72 ? 'HIGH' : risk > 0.45 ? 'MED' : 'LOW';
-    const riskColor = risk > 0.72 ? '#ff8d64' : risk > 0.45 ? '#f2c230' : '#8be28b';
-    text(ctx, `TACKLE RISK ${riskLabel}`, x + 262, y + 14, 8.5, riskColor, 'left', 900);
-    text(ctx, owner?.team === 'home' ? 'BALL: GOLD POSSESSION' : 'BALL: RECOVER / PRESS', x + 262, y + 31, 10, owner?.team === 'home' ? '#f2c230' : '#e97642', 'left', 900);
-    text(ctx, 'J PASS · K SHOT · L TACKLE', x + 262, y + 48, 9, '#b8dcd0', 'left', 800);
+    const ballText = owner?.team === 'home' ? `BALL: GOLD · RISK ${riskLabel}` : `BALL: PRESS · RISK ${riskLabel}`;
+    text(ctx, ballText, sx, y + 47, 8.8, owner?.team === 'home' ? '#f2c230' : '#e97642', 'left', 900);
+    text(ctx, 'J PASS · K SHOT · L TACKLE', sx, y + 59, 8.3, '#b8dcd0', 'left', 800);
   }
 }
 
@@ -210,7 +227,7 @@ function drawStatChips(ctx, match) {
   const fouls = `${match.stats.home.fouls}-${match.stats.away.fouls}`;
   const saves = match.stats.home.saves + match.stats.away.saves;
   text(ctx, `SHOTS ${shots} · FOULS ${fouls} · SAVES ${saves}`, x + 12, y + 20, 10, '#c6e2d6', 'left', 900);
-  text(ctx, `FEATS ${featCount(match.season)}/24`, x + 238, y + 20, 10, '#f2c230', 'left', 900);
+  text(ctx, `FEATS ${featCount(match.season)}/${FEATS.length}`, x + 238, y + 20, 10, '#f2c230', 'left', 900);
   ctx.restore();
 }
 

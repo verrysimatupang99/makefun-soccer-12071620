@@ -75,11 +75,30 @@ function arrangeMidfield(match) {
     { x: carrier.x - 2.6, y: carrier.y + 0.7, z: 0, age: 0.12 },
     { x: carrier.x - 0.7, y: carrier.y + 0.2, z: 0, age: 0.04 },
   ];
-  match.passLane = { x1: carrier.x, y1: carrier.y, x2: wide.x + 3.5, y2: wide.y, targetId: wide.id, type: 'through', age: 0.05, ttl: 8 };
+  match.passLane = { x1: carrier.x, y1: carrier.y, x2: wide.x + 3.5, y2: wide.y, targetId: wide.id, type: 'through', quality: { percent: 64, hint: 'RUNNER FREE' }, age: 0.05, ttl: 8 };
+  const presser = defenders[0];
+  if (presser) {
+    resetActor(match, presser, 52.4, 31.1, 0.92, 0.34, 74);
+    presser.tackleTimer = 0.24;
+    presser.slideX = 0.92;
+    presser.slideY = 0.34;
+    presser.vx = 6.4;
+    presser.vy = 2.2;
+    match.stats.away.tackleDanger = 38;
+  }
+  match.effects.push(
+    { type: 'verdict', x: carrier.x + 1.8, y: carrier.y - 1.3, age: 0.08, life: 99, color: '#8be28b', size: 0.82, vx: 0, vy: 0, text: 'LANE 64%', detail: 'RUNNER FREE' },
+    { type: 'verdict', x: 53.2, y: 28.2, age: 0.16, life: 99, color: '#f2c230', size: 0.72, vx: 0, vy: 0, text: 'FOUL RISK 38%', detail: 'front-foot tackle' },
+    { type: 'splashring', x: 51.9, y: 31.6, age: 0.1, life: 99, color: '#a8e1d9', size: 1.3, vx: 0, vy: 0, text: '' },
+  );
+  match.surge.home.meter = 91;
+  match.camera.centerX = WORLD.width / 2;
+  match.camera.centerY = WORLD.height / 2;
+  match.camera.zoom = 1;
   match.teams.away.tacticIndex = 0;
   match.teams.home.tacticIndex = 1;
-  match.stats.home = { shots: 1, passes: 18, tackles: 4, fouls: 1, saves: 0, yellow: 0, red: 0 };
-  match.stats.away = { shots: 1, passes: 15, tackles: 7, fouls: 2, saves: 1, yellow: 1, red: 0 };
+  match.stats.home = { shots: 1, passes: 18, passesCompleted: 12, interceptions: 1, tackles: 4, fouls: 1, saves: 0, yellow: 0, red: 0 };
+  match.stats.away = { shots: 1, passes: 15, passesCompleted: 9, interceptions: 3, tackles: 7, fouls: 2, saves: 1, yellow: 1, red: 0 };
   match.weather.time = 12.5;
   match.season.fixtureIndex = 2;
   applyFront(match, 2);
@@ -95,8 +114,8 @@ function arrangeResult(match) {
   match.resultFinalized = true;
   match.score.home = 3;
   match.score.away = 2;
-  match.stats.home = { shots: 9, passes: 41, tackles: 12, fouls: 4, saves: 3, yellow: 1, red: 0 };
-  match.stats.away = { shots: 7, passes: 34, tackles: 15, fouls: 6, saves: 5, yellow: 2, red: 1 };
+  match.stats.home = { shots: 9, passes: 41, passesCompleted: 31, interceptions: 5, tackles: 12, fouls: 4, saves: 3, yellow: 1, red: 0 };
+  match.stats.away = { shots: 7, passes: 34, passesCompleted: 23, interceptions: 4, tackles: 15, fouls: 6, saves: 5, yellow: 2, red: 1 };
   match.season.fixtureIndex = 5;
   applyFront(match, 5);
   match.season.complete = true;
@@ -142,18 +161,113 @@ function arrangeSelectionBackdrop(match) {
   match.weather.time = 4.2;
 }
 
+function stageCoverAction(match) {
+  arrangeAttractAttack(match);
+  const home = match.teams.home.players;
+  const away = match.teams.away.players;
+  const carrier = match.players.find((player) => player.id === match.selectedId) ?? home.find((player) => player.role === 'FW');
+  const support = home.find((player) => player.role === 'FW' && player.id !== carrier?.id) ?? home[5];
+  const midfielder = home.find((player) => player.role === 'MF') ?? home[3];
+  const secondMid = home.find((player) => player.role === 'MF' && player.id !== midfielder?.id) ?? home[4];
+  if (!carrier) return;
+
+  resetActor(match, carrier, 82.2, 37.8, 1, -0.18, 58);
+  carrier.vx = 7.1;
+  carrier.vy = -1.4;
+  resetActor(match, support, 88.5, 24.6, 1, 0.18, 72);
+  support.vx = 5.4;
+  support.vy = 0.8;
+  resetActor(match, midfielder, 75.5, 44.5, 1, -0.1, 66);
+  resetActor(match, secondMid, 72.5, 28.5, 1, 0.1, 78);
+
+  const defenders = away.filter((player) => player.role !== 'GK');
+  const coverSpots = [
+    [86.4, 35.2, -0.82, 0.5, 71],
+    [84.8, 43.4, 0.18, -0.92, 76],
+    [78.7, 31.4, 0.95, 0.28, 69],
+    [91.5, 44.8, -0.5, -0.55, 82],
+    [75.6, 53.5, 1, -0.2, 81],
+    [93.4, 27.8, -0.7, 0.25, 84],
+  ];
+  defenders.forEach((player, index) => {
+    const spot = coverSpots[index] ?? coverSpots[coverSpots.length - 1];
+    resetActor(match, player, spot[0], spot[1], spot[2], spot[3], spot[4]);
+    player.vx = spot[2] * 5.6;
+    player.vy = spot[3] * 5.6;
+  });
+  if (defenders[0]) {
+    defenders[0].tackleTimer = 0.22;
+    defenders[0].slideX = -0.82;
+    defenders[0].slideY = 0.5;
+  }
+  if (defenders[2]) {
+    defenders[2].tackleTimer = 0.16;
+    defenders[2].slideX = 0.95;
+    defenders[2].slideY = 0.28;
+  }
+
+  const keeper = goalkeeper(match.teams.away);
+  if (keeper) {
+    resetActor(match, keeper, 99.8, 34.6, -1, 0.08, 88);
+    keeper.diveTimer = 0.48;
+    keeper.diveDirection = -1;
+  }
+  match.teams.away.keeperRushTimer = 1.4;
+  const homeKeeper = goalkeeper(match.teams.home);
+  if (homeKeeper) resetActor(match, homeKeeper, 4, 34, 1, 0, 94);
+
+  for (const player of match.players) {
+    player.selected = player.id === carrier.id;
+    player.controlled = player.id === carrier.id;
+  }
+  match.selectedId = carrier.id;
+  match.ball.owner = carrier.id;
+  match.ball.x = carrier.x + 1.28;
+  match.ball.y = carrier.y + 0.66;
+  match.ball.z = 0.13;
+  match.ball.vx = 8.5;
+  match.ball.vy = -1.2;
+  match.ball.trail = [
+    { x: carrier.x - 5.4, y: carrier.y + 1.8, z: 0, age: 0.28 },
+    { x: carrier.x - 2.7, y: carrier.y + 1.1, z: 0, age: 0.16 },
+    { x: carrier.x - 0.7, y: carrier.y + 0.45, z: 0.03, age: 0.06 },
+  ];
+  match.passLane = {
+    x1: carrier.x,
+    y1: carrier.y,
+    x2: support.x + 3.8,
+    y2: support.y,
+    targetId: support.id,
+    type: 'through',
+    quality: { percent: 72, hint: 'RUNNER FREE' },
+    age: 0.05,
+    ttl: 99,
+  };
+  match.shotCharge = 0.74;
+  match.surge.home.active = 3.8;
+  match.surge.home.meter = 68;
+  match.surge.home.chain = 4;
+  match.surge.home.chainTimer = 4.6;
+  match.surge.away.meter = 57;
+  match.weather.lightning = 0.32;
+  match.camera.zoom = 1.9;
+  match.camera.centerX = 84.5;
+  match.camera.centerY = 35.4;
+  match.effects.push(
+    { type: 'splashring', x: carrier.x + 0.3, y: carrier.y + 0.3, age: 0.08, life: 99, color: '#f6d56a', size: 1.35, vx: 0, vy: 0, text: '' },
+    { type: 'savetext', x: carrier.x - 1.5, y: carrier.y - 1.4, age: 0.3, life: 99, color: '#f6d56a', size: 0.72, vx: 0, vy: 0, text: 'SURGE ×4' },
+    { type: 'drop', x: carrier.x - 1.0, y: carrier.y + 0.7, age: 0.1, life: 99, color: '#f6d56a', size: 0.95, vx: 0, vy: 0, text: '' },
+    { type: 'drop', x: carrier.x - 1.7, y: carrier.y - 0.2, age: 0.2, life: 99, color: '#c9fff2', size: 0.75, vx: 0, vy: 0, text: '' },
+  );
+}
+
 export function applyShotScenario(match, shot) {
   if (!shot) return { clubhouseOpen: false };
   if (shot === 'cover') {
-    arrangeAttractAttack(match);
-    seedProgression(match, ['first-touch', 'ten-passes', 'canal-thread', 'sprint-torrent', 'clean-strip', 'shape-council']);
-    pushEvent(match, 'Passing lane open — E threads the runner', 'lane', 8);
+    stageCoverAction(match);
+    seedProgression(match, ['first-touch', 'ten-passes', 'canal-thread', 'sprint-torrent', 'clean-strip', 'shape-council', 'surge-caller']);
+    pushEvent(match, 'Surge live — E threads the runner or K rips the shot', 'lane', 99);
     match.weather.time = 8.4;
-    match.ball.trail = [
-      { x: 75.5, y: 40.5, z: 0, age: 0.24 },
-      { x: 78.3, y: 39.4, z: 0, age: 0.15 },
-      { x: 80.4, y: 38.2, z: 0, age: 0.06 },
-    ];
   } else if (shot === 'midfield') {
     arrangeMidfield(match);
   } else if (shot === 'selection') {
@@ -173,6 +287,15 @@ export function applyShotScenario(match, shot) {
     match.ball.z = 0.6;
     match.ball.vx = 2;
     match.ball.vy = -0.2;
+    match.replayEvidence = {
+      pass: { x1: 43.5, y1: 43.5, x2: 72.5, y2: 37.2, type: 'through', quality: { percent: 72 }, clock: 394 },
+      shot: { x: 73.5, y: 36.2, targetX: WORLD.width + 1.4, targetY: WORLD.height / 2 - 2, quality: { percent: 58 }, clock: 396 },
+      goalX: WORLD.width + 1.1,
+      goalY: WORLD.height / 2 - 2,
+      scorerName: 'Fajar Nugraha',
+      quality: { percent: 58 },
+      age: 0.65,
+    };
   }
   match.directorLock = true;
   match.userActive = true;

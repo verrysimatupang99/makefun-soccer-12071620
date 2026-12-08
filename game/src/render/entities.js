@@ -4,6 +4,8 @@ import { ballOwner, teamOf } from '../actions.js';
 import { activePlayers } from '../teams.js';
 import { pitchFrame, worldScaleX, worldScaleY, worldToScreen } from './projection.js';
 import { drawMatchAnalysisBehind, drawMatchAnalysisFront } from './analysis.js';
+import { drawPlayerFigure } from './playerSprites.js';
+import { drawReplayEvidence } from './replay.js';
 
 function drawArrow(ctx, x1, y1, x2, y2, color, width = 3) {
   const angle = Math.atan2(y2 - y1, x2 - x1);
@@ -51,7 +53,8 @@ function drawPassLane(ctx, match) {
   ctx.font = '800 11px Trebuchet MS, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(5,18,14,0.78)';
-  const label = lane.type === 'through' ? 'THROUGH LANE' : lane.type === 'cross' ? 'CROSS' : 'PASS LANE';
+  const baseLabel = lane.type === 'through' ? 'THROUGH LANE' : lane.type === 'cross' ? 'CROSS' : 'PASS LANE';
+  const label = lane.quality ? `${baseLabel} ${lane.quality.percent}%` : baseLabel;
   const width = ctx.measureText(label).width + 14;
   ctx.fillRect(midX - width / 2, midY - 18, width, 17);
   ctx.fillStyle = lane.type === 'through' ? '#f6d56a' : '#a8eee4';
@@ -164,94 +167,7 @@ function drawMotionSpray(ctx, match, player, p, r) {
 }
 
 function drawPlayer(ctx, match, player) {
-  const club = teamOf(match, player.team).club;
-  const p = worldToScreen(player.x, player.y);
-  const r = worldScaleX(player.radius) * 1.03;
-  const angle = Math.atan2(player.dirY, player.dirX);
-  drawPlayerShadow(ctx, player);
-  drawMotionSpray(ctx, match, player, p, r);
-
-  if (player.selected) {
-    const ring = r + 7 + pulse(match.time, 0.7) * 2.2;
-    ctx.strokeStyle = '#f2c230';
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, ring, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = '#f2c230';
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y - ring - 10);
-    ctx.lineTo(p.x - 7, p.y - ring - 2);
-    ctx.lineTo(p.x + 7, p.y - ring - 2);
-    ctx.closePath();
-    ctx.fill();
-  } else if (player.team === 'home') {
-    ctx.strokeStyle = 'rgba(242,194,48,0.2)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, r + 3, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.rotate(angle);
-
-  ctx.fillStyle = club.colors.socks;
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.62, -r * 0.43, r * 0.34, r * 0.18, -0.12, 0, Math.PI * 2);
-  ctx.ellipse(-r * 0.62, r * 0.43, r * 0.34, r * 0.18, 0.12, 0, Math.PI * 2);
-  ctx.fill();
-
-  const skin = ['#8b5a36', '#9f653a', '#74462d', '#ad7146'][(player.clubIndex + player.number) % 4];
-  ctx.fillStyle = skin;
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.02, -r * 0.78, r * 0.27, r * 0.17, 0, 0, Math.PI * 2);
-  ctx.ellipse(-r * 0.02, r * 0.78, r * 0.27, r * 0.17, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  kitPatternLocal(ctx, club, r);
-
-  ctx.fillStyle = skin;
-  ctx.beginPath();
-  ctx.arc(r * 0.83, 0, r * 0.4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#11100d';
-  ctx.beginPath();
-  ctx.arc(r * 0.92, -r * 0.05, r * 0.2, Math.PI * 1.1, Math.PI * 1.9);
-  ctx.fill();
-  ctx.fillStyle = club.colors.trim;
-  ctx.beginPath();
-  ctx.arc(r * 1.02, 0, r * 0.07, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.font = `900 ${clamp(r * 0.52, 7.5, 9.5)}px Trebuchet MS, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.fillStyle = club.pattern === 'halves' || club.pattern === 'hoops' ? '#07120e' : club.colors.trim;
-  ctx.fillText(String(player.number), p.x, p.y + 2.5);
-
-  if (player.tackleTimer > 0 || player.slipTimer > 0) {
-    ctx.strokeStyle = player.slipTimer > 0 ? 'rgba(130,221,210,0.9)' : 'rgba(190,244,235,0.85)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, r + 6 + Math.max(player.tackleTimer, player.slipTimer) * 15, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  if (player.selected || player.stamina < 38) {
-    const w = 32;
-    const stamina = clamp(player.stamina / 100, 0, 1);
-    ctx.fillStyle = 'rgba(2,10,8,0.75)';
-    ctx.fillRect(p.x - w / 2, p.y + r + 8, w, 4);
-    ctx.fillStyle = stamina > 0.55 ? '#8be28b' : stamina > 0.28 ? '#f2c230' : '#e84f3d';
-    ctx.fillRect(p.x - w / 2, p.y + r + 8, w * stamina, 4);
-  }
-
-  if (player.yellowCards > 0) {
-    ctx.fillStyle = '#f4c22e';
-    ctx.fillRect(p.x + r + 3, p.y - r - 2, 5, 8);
-  }
+  drawPlayerFigure(ctx, match, player);
 }
 
 function drawBall(ctx, match) {
@@ -325,6 +241,32 @@ function drawEffects(ctx, match) {
       ctx.fillRect(p.x - 5 * effect.size, p.y - 28 - t * 10, 10 * effect.size, 15 * effect.size);
       ctx.strokeStyle = '#211606';
       ctx.strokeRect(p.x - 5 * effect.size, p.y - 28 - t * 10, 10 * effect.size, 15 * effect.size);
+    } else if (effect.type === 'verdict') {
+      ctx.globalAlpha = alpha;
+      const titleSize = Math.round(13 * effect.size);
+      ctx.font = `900 ${titleSize}px Trebuchet MS, sans-serif`;
+      const titleWidth = ctx.measureText(effect.text).width;
+      ctx.font = `800 ${Math.max(7, Math.round(8.5 * effect.size))}px Trebuchet MS, sans-serif`;
+      const detailWidth = effect.detail ? ctx.measureText(effect.detail).width : 0;
+      const width = Math.max(titleWidth, detailWidth) + 20;
+      const height = effect.detail ? 34 * effect.size : 22 * effect.size;
+      const y = p.y - 42 - t * 20;
+      ctx.fillStyle = 'rgba(3,13,10,0.86)';
+      ctx.strokeStyle = effect.color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(p.x - width / 2, y, width, height, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = effect.color;
+      ctx.font = `900 ${titleSize}px Trebuchet MS, sans-serif`;
+      ctx.fillText(effect.text, p.x, y + 14 * effect.size);
+      if (effect.detail) {
+        ctx.fillStyle = '#d6eee1';
+        ctx.font = `800 ${Math.max(7, Math.round(8.5 * effect.size))}px Trebuchet MS, sans-serif`;
+        ctx.fillText(effect.detail, p.x, y + 26 * effect.size);
+      }
     } else if (effect.type === 'savetext') {
       ctx.globalAlpha = alpha;
       ctx.font = `900 ${Math.round(18 * effect.size)}px Trebuchet MS, sans-serif`;
@@ -383,6 +325,7 @@ export function drawEntities(ctx, match) {
   for (const player of players) drawPlayer(ctx, match, player);
   drawBall(ctx, match);
   drawEffects(ctx, match);
+  drawReplayEvidence(ctx, match);
   drawMatchAnalysisFront(ctx, match);
   ctx.restore();
 }

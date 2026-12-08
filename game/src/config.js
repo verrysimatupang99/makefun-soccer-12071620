@@ -30,7 +30,6 @@ export const MATCH = Object.freeze({
 });
 
 export const ACTION_LIST = Object.freeze([
-  { id: 'move', keys: 'WASD / arrows', label: 'Lane movement' },
   { id: 'pass', keys: 'J / X / click', label: 'Short pass' },
   { id: 'shoot', keys: 'hold K / RMB', label: 'Charged shot' },
   { id: 'tackle', keys: 'L or V', label: 'Slide tackle' },
@@ -42,6 +41,7 @@ export const ACTION_LIST = Object.freeze([
   { id: 'possess', keys: '2', label: 'Canal passing' },
   { id: 'block', keys: '3', label: 'Low-tide block' },
   { id: 'keeper', keys: 'R', label: 'Keeper rush' },
+  { id: 'surge', keys: 'Space', label: 'Monsoon surge' },
 ]);
 
 export const TACTICS = Object.freeze([
@@ -264,6 +264,6 @@ export const ROLE_BASE = Object.freeze({
 
 export const UI_COPY = Object.freeze({
   title: 'MONSOON LIGA',
-  strap: '4 clubs · 40 players · 12 actions · 24 feats · 12 traits · 6 storm fronts · 8:00 matches',
+  strap: '4 clubs · 40 players · 12 actions · 26 feats · 12 traits · 6 storm fronts · 8:00 matches',
   instruction: 'First touch takes control. Escape opens clubhouse.',
 });

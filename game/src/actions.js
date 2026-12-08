@@ -10,6 +10,9 @@ import {
   shotLiftBonusFor,
   shotPowerMultiplierFor,
 } from './traits.js';
+import { surgeKickMultiplier } from './surge.js';
+import { calculatePassLane, calculateShotWindow, calculateTackleDanger } from './quality.js';
+import { outcomeVerdict, passVerdict, shotVerdict, tackleVerdict } from './diagnostics.js';
 
 export function teamOf(match, side) {
   return match.teams[side];
@@ -55,7 +58,7 @@ function offsideAtRelease(match, passer, receiver) {
   return { offside, lineU };
 }
 
-function markPassLane(match, player, targetX, targetY, target, type) {
+function markPassLane(match, player, targetX, targetY, target, type, quality = null) {
   match.passLane = {
     x1: player.x,
     y1: player.y,
@@ -63,12 +66,13 @@ function markPassLane(match, player, targetX, targetY, target, type) {
     y2: targetY,
     targetId: target?.id ?? null,
     type,
+    quality,
     age: 0,
     ttl: type === 'short' ? 0.75 : 1.05,
   };
 }
 
-function releaseBall(match, player, targetX, targetY, speed, lift, type, target = null) {
+function releaseBall(match, player, targetX, targetY, speed, lift, type, target = null, quality = null) {
   const direction = normalize(targetX - player.x, targetY - player.y);
   if (direction.len < 0.01) return false;
   match.ball.owner = null;
@@ -89,7 +93,18 @@ function releaseBall(match, player, targetX, targetY, speed, lift, type, target 
     y: player.y,
     clock: match.clock,
     distanceToGoal: Math.hypot(player.x - attackingGoalX(teamOf(match, player.team)), player.y - WORLD.height / 2),
+    quality,
   };
+  if (type === 'shot') {
+    match.attackTrace = {
+      ...(match.attackTrace ?? {}),
+      shot: { x: player.x, y: player.y, targetX, targetY, quality, clock: match.clock, playerId: player.id },
+    };
+  } else {
+    match.attackTrace = {
+      pass: { x1: player.x, y1: player.y, x2: targetX, y2: targetY, type, quality, clock: match.clock, playerId: player.id, targetId: target?.id ?? null },
+    };
+  }
   if (target) {
     const offside = type === 'short' || type === 'through' ? offsideAtRelease(match, player, target) : { offside: false, lineU: 1 };
     match.ball.lastPass = {
@@ -98,13 +113,14 @@ function releaseBall(match, player, targetX, targetY, speed, lift, type, target 
       type,
       offside: offside.offside,
       lineU: offside.lineU,
+      quality,
       age: 0,
       received: false,
     };
   } else {
     match.ball.lastPass = null;
   }
-  markPassLane(match, player, targetX, targetY, target, type);
+  markPassLane(match, player, targetX, targetY, target, type, quality);
   spawnEffect(match, 'splashring', match.ball.x, match.ball.y, { color: '#b9eee8', life: 0.45, size: 1.1 });
   match.soundQueue.push({ name: 'kick', intensity: clamp(speed / 28, 0.35, 1.3) });
   return true;
@@ -170,9 +186,11 @@ export function performPass(match, player, type = 'short', inputDirection = null
   }
   targetX = clamp(targetX, 1.5, WORLD.width - 1.5);
   targetY = clamp(targetY, 1.5, WORLD.height - 1.5);
-  speed *= passSpeedMultiplierFor(player, type);
+  speed *= passSpeedMultiplierFor(player, type) * surgeKickMultiplier(match, player.team);
   lift += passLiftBonusFor(player, type);
-  const ok = releaseBall(match, player, targetX, targetY, speed, lift, type, target);
+  const quality = calculatePassLane(match, player, target, type, targetX, targetY);
+  const ok = releaseBall(match, player, targetX, targetY, speed, lift, type, target, quality);
+  if (ok && player.team === 'home') passVerdict(match, player, quality, type);
   if (ok) {
     player.passCooldown = (type === 'short' ? 0.34 : 0.55) * passCooldownMultiplierFor(player);
     match.stats[player.team].passes += 1;
@@ -192,12 +210,14 @@ export function performShoot(match, player, power = 0.65, inputDirection = null)
   if (inputDirection?.active) targetY += inputDirection.y * 5.5;
   const targetX = goalX + team.attackDirection * 1.5;
   const charged = clamp(power, 0.22, 1);
-  const speed = (22 + charged * 13) * shotPowerMultiplierFor(player);
+  const speed = (22 + charged * 13) * shotPowerMultiplierFor(player) * surgeKickMultiplier(match, player.team);
   const lift = 2.8 + charged * 4.6 + shotLiftBonusFor(player);
-  const ok = releaseBall(match, player, targetX, targetY, speed, lift, 'shot', null);
+  const quality = calculateShotWindow(match, player);
+  const ok = releaseBall(match, player, targetX, targetY, speed, lift, 'shot', null, quality);
+  if (ok && player.team === 'home') shotVerdict(match, player, quality, charged);
   if (ok) {
     match.stats[player.team].shots += 1;
-    match.shotFlash = { playerId: player.id, power: charged, age: 0, ttl: 0.7 };
+    match.shotFlash = { playerId: player.id, power: charged, quality, age: 0, ttl: 0.7 };
     burst(match, player.x, player.y, team.club.colors.primary, 8, 4.5, 0.55);
   }
   return ok;
@@ -214,6 +234,10 @@ export function startTackle(match, player) {
   player.vx += facing.x * 8.5;
   player.vy += facing.y * 8.5;
   spawnEffect(match, 'splashring', player.x, player.y, { color: '#a8e1d9', life: 0.42, size: 1.35 });
+  const owner = ballOwner(match);
+  if (player.team === 'home' && owner && owner.team !== player.team) {
+    tackleVerdict(match, player, calculateTackleDanger(match, player, owner));
+  }
   match.soundQueue.push({ name: 'splash', intensity: 0.8 });
   return true;
 }
